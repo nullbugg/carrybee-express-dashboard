@@ -140,10 +140,17 @@ with sync_playwright() as p:
     # Mobile width
     m = b.new_page(viewport={"width": 390, "height": 844}, is_mobile=True)
     m.goto(f"{BASE}/?theme=dark")
-    settle(m, 4)
-    overflow = m.evaluate("document.querySelector('[data-testid=\"stMain\"]').scrollWidth - window.innerWidth")
+    time.sleep(7)            # new browser context: the one-off theme-sync reload happens again
+    overflow = None
+    for _ in range(3):       # on a slow server the reload can land while we measure
+        settle(m, 4)
+        try:
+            overflow = m.evaluate("document.querySelector('[data-testid=\"stMain\"]').scrollWidth - window.innerWidth")
+            break
+        except Exception:
+            time.sleep(3)
     m.screenshot(path="build/shots/mobile_overview.png", full_page=False)
-    check("mobile (390 px): no horizontal overflow", overflow <= 2, f"overflow={overflow}px")
+    check("mobile (390 px): no horizontal overflow", overflow is not None and overflow <= 2, f"overflow={overflow}px")
     b.close()
 
 print(f"\n{sum(results)}/{len(results)} interaction checks passed")

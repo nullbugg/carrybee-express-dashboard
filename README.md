@@ -4,8 +4,11 @@ An interactive Streamlit dashboard on PostgreSQL (Neon) for the CarryBee Express
 It answers the six SQL questions live against the database, and has seven pages for exploring delivery outcomes,
 SLA compliance, cities, delivery men, individual orders and City Change cases.
 
-> **Live app:** _not deployed yet — see [Deploy](#6-deploy-github--streamlit-community-cloud)_
+> **Live app:** <https://carrybee.streamlit.app/>  
+> **Assessment report (PDF):** [`docs/CarryBee_Assessment_Report.pdf`](docs/CarryBee_Assessment_Report.pdf)  
 > **Repository:** <https://github.com/nullbugg/carrybee-express-dashboard>
+>
+> Deployed on Streamlit Community Cloud with a read-only Neon role. All 22 browser checks pass against the public app.
 
 | Page | What it shows |
 |---|---|
@@ -104,6 +107,7 @@ enforces it at the database too. Create that role with SQL, not in the Neon cons
 streamlit run app.py
 python -m pytest                                   # 63 tests: rules, validators, SQL edge cases, SQL/pandas parity
 python tests/e2e_interactions.py http://localhost:8501   # 22 browser checks (needs Microsoft Edge + playwright)
+python tests/e2e_interactions.py https://carrybee.streamlit.app/~/+   # same checks on the live app (bare-app path)
 ```
 
 The SQL tests create a temporary schema, load hand-built edge cases (exact 24 h boundary, window endpoints, duplicate
@@ -125,6 +129,8 @@ City Change logs, malformed address), run the real query files, then drop the sc
    ```
 3. Deploy, open the `*.streamlit.app` URL in a private window, and check: sidebar shows *Connected · Neon*, all seven
    pages load, the SQL Assessment answers match the table above, and Dark/Light both work.
+4. Rebuild the report with the live links:
+   `python docs/report/build_report.py --app-url <app url> --repo-url <repo url> --shots <screenshot folder>`
 
 ## 7. Troubleshooting
 

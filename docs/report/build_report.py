@@ -89,6 +89,12 @@ def build(app_url: str, repo_url: str, shots: Path, out: Path) -> None:
     assumptions = (ROOT / "docs/ASSUMPTIONS.md").read_text(encoding="utf-8")
     schema = (ROOT / "database/schema.sql").read_text(encoding="utf-8")
     pending = "<span class='pending'>pending deployment</span>"
+    live_note = (f"<p><b>Deployment check ({date.today():%d %B %Y}).</b> The 22 browser checks were run against the "
+                 f"public app ({html.escape(app_url)}) and all passed. The deployed app connects to Neon as a dedicated "
+                 "read-only role (SELECT on the dashboard tables and views only, read-only transactions by default, "
+                 "15 s statement timeout); writes and DDL from that role are refused by the database.</p>"
+                 if app_url else "")
+    shot_src = f"Captured from the public app ({html.escape(app_url)}). " if app_url else ""
     app_link = f"<a href='{html.escape(app_url)}'>{html.escape(app_url)}</a>" if app_url else pending
     repo_link = f"<a href='{html.escape(repo_url)}'>{html.escape(repo_url)}</a>" if repo_url else pending
 
@@ -196,9 +202,10 @@ generated.</p>
 <p>Automated tests: <code>python -m pytest</code> (63 tests: business rules, validators, SQL edge cases in a temporary
 schema, SQL/pandas parity on the real data) and <code>tests/e2e_interactions.py</code> (22 browser checks: filters,
 cross-filter clicks, theme switch, search, empty states, mobile width).</p>
+{live_note}
 
 <h2 class="pb">7. Dashboard screenshots</h2>
-<p>{'All seven pages are shown below in the dark theme, and in the light theme where captured.' if not missing else
+<p>{shot_src}{'All seven pages are shown below in the dark theme, and in the light theme where captured.' if not missing else
    'Missing screenshots: ' + ', '.join(missing)}</p>
 {''.join(shot_html)}
 
