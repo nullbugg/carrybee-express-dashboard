@@ -8,6 +8,7 @@ import streamlit as st
 
 from components.data_tables import csv_button
 from components.header import card, insight, note, page_header
+from components.progress import rate_rows_html, segmented_html
 from config.database import safe_error
 from config.settings import ALLOW_CUSTOM_SQL, CACHE_TTL_SECONDS
 from services.sql_service import load_questions, run_part, validate_select
@@ -61,6 +62,33 @@ if errors:
     st.error("Some queries failed: " + "; ".join(f"{k} – {v}" for k, v in errors.items()))
 
 st.write("")
+def _glance(qid: str, res: dict[str, pd.DataFrame]) -> str:
+    """Progress bars for the questions whose answers are real shares, read from the query results.
+    Q2-Q5 return counts and lists, so they get none."""
+    try:
+        if qid == "Q1":
+            a, b = res["q1a"].iloc[0], res["q1b"].iloc[0]
+            allr = res["q1c"].query("route_type == 'All orders'").iloc[0]
+            return rate_rows_html([
+                dict(label="Delivery success rate (Q1A)", num=int(a["delivered_orders"]), den=int(a["total_orders"]),
+                     color="var(--cb-delivered)"),
+                dict(label="Daily average return ratio (Q1B)", frac=float(b["daily_avg_return_ratio_pct"]) / 100,
+                     detail=f"mean of {int(b['days_with_orders'])} daily ratios", color="var(--cb-returned)"),
+                dict(label="Orders that breached their SLA (Q1C)", num=int(allr["sla_breached"]),
+                     den=int(allr["orders"]), color="var(--cb-accent)"),
+            ], "var(--cb-accent)", "sq1", noun="", decimals=2)   # as the query results (no double rounding)
+        if qid == "Q6":
+            r = res["q6b"].iloc[0]
+            return ('<div class="cb-panel-label">Final status of City Change orders (Q6B)</div>' + segmented_html(
+                [dict(label="Delivered", count=int(r["delivered_orders"]), color="var(--cb-delivered)"),
+                 dict(label="Returned", count=int(r["returned_orders"]), color="var(--cb-returned)"),
+                 dict(label="Lost", count=int(r["lost_orders"]), color="var(--cb-lost)")],
+                int(r["city_change_orders"]), key="sq6"))
+    except (KeyError, IndexError, ValueError, TypeError):
+        return ""
+    return ""
+
+
 SHORT = {"Q1": "Success & SLA", "Q2": "Repeat customers", "Q3": "City mismatch", "Q4": "Top 3 riders",
          "Q5": "Tenure & returns", "Q6": "City Change"}
 tabs = st.tabs([f"{q.qid} · {SHORT.get(q.qid, q.title)}" for q in questions])
@@ -76,6 +104,11 @@ for q, tab in zip(questions, tabs):
             st.markdown("**Interpretation**")
             for line in q.interpret(res):
                 insight(line)
+            glance = _glance(q.qid, res)
+            if glance:
+                st.write("")
+                with card(f"{q.qid}_glance", "Result shares", "Drawn from the query results on this tab"):
+                    st.markdown(glance, unsafe_allow_html=True)
 
         for p in q.parts:
             st.write("")

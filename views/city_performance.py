@@ -7,6 +7,7 @@ from components.filters import describe, filter_bar
 from components.header import card, empty_state, insight, note, page_header
 from components.kpi_cards import kpi_row
 from components.page_data import require
+from components.progress import kpi_meter, outcome_sla_panel
 from services.city_service import city_performance
 from services.rider_service import q5_flags, reference_date, rider_table
 from utils.calculations import daily_summary, kpis
@@ -34,8 +35,12 @@ kpi_row([
     dict(label="Orders", value=fmt_int(overall["total_orders"]), icon="box",
          foot=f"Busiest: <b>{perf.sort_values('orders').iloc[-1]['delivery_city']}</b>"),
     dict(label="Highest Success Rate", value=fmt_pct(best["success_rate"]), icon="check",
+         meter=kpi_meter(int(best["delivered"]), int(best["orders"]), "var(--cb-delivered)", "cp_best",
+                         f"{best['delivery_city']}: delivered orders", 300),
          foot=f"<b>{best['delivery_city']}</b> · network {fmt_pct(overall['success_rate'])}"),
     dict(label="Highest SLA Breach Rate", value=fmt_pct(worst_sla["sla_breach_rate"]), icon="alert",
+         meter=kpi_meter(int(worst_sla["sla_breaches"]), int(worst_sla["orders"]), "var(--cb-accent)", "cp_worst",
+                         f"{worst_sla['delivery_city']}: orders that breached their SLA", 370),
          foot=f"<b>{worst_sla['delivery_city']}</b> · network {fmt_pct(overall['sla_breach_rate'])}"),
 ])
 st.write("")
@@ -74,8 +79,10 @@ with card("rank", "City performance ranking", "Ranked by delivery success rate (
         "rank": st.column_config.NumberColumn("Rank", width="small"), "delivery_city": "Delivery city",
         "orders": "Orders", "delivered": "Delivered", "returned": "Returned", "lost": "Lost",
         "success_rate": st.column_config.ProgressColumn("Success rate", format="percent", min_value=0, max_value=1),
-        "return_rate": pct_col("Return rate"), "sla_breaches": "SLA breaches",
-        "sla_breach_rate": pct_col("SLA breach rate", help="Breaches ÷ all orders in the city"),
+        "return_rate": st.column_config.ProgressColumn("Return rate", format="percent", min_value=0, max_value=1),
+        "sla_breaches": "SLA breaches",
+        "sla_breach_rate": st.column_config.ProgressColumn("SLA breach rate", format="percent", min_value=0,
+                                                           max_value=1, help="Breaches ÷ all orders in the city"),
         "avg_aging_hours": st.column_config.NumberColumn("Avg aging (h)", format="%.1f")})
     note("No geographic map is shown: the dataset has no coordinates, and placing cities by guessed "
          "positions would add precision the data does not have.")
@@ -95,12 +102,20 @@ kpi_row([
          foot=f"{(city_view['route_type'] == 'Same City').sum()} same-city · "
               f"{(city_view['route_type'] == 'Outside City').sum()} outside"),
     dict(label="Success Rate", value=fmt_pct(ck["success_rate"]), icon="check",
+         meter=kpi_meter(ck["delivered"], ck["total_orders"], "var(--cb-delivered)", "cpc_s", f"{sel}: delivered orders"),
          foot=f"{ck['delivered']} delivered · network {fmt_pct(overall['success_rate'])}"),
     dict(label="Return Rate", value=fmt_pct(ck["return_rate"]), icon="undo",
+         meter=kpi_meter(ck["returned"], ck["total_orders"], "var(--cb-returned)", "cpc_r", f"{sel}: returned orders", 370),
          foot=f"{ck['returned']} returned · {ck['lost']} lost"),
     dict(label="SLA Breach Rate", value=fmt_pct(ck["sla_breach_rate"]), icon="clock",
+         meter=kpi_meter(ck["sla_breaches"], ck["total_orders"], "var(--cb-accent)", "cpc_b",
+                         f"{sel}: orders that breached their SLA", 440),
          foot=f"{ck['sla_breaches']} breaches · avg aging {fmt_hours(ck['avg_aging_hours'])}"),
-])
+], key="cp_city")
+st.write("")
+with card("city_mix", f"{sel}: outcome mix and SLA breaches",
+          "Shares of this city's orders. A breach is aging above the SLA; lower is better."):
+    outcome_sla_panel(city_view, "cp_city")
 st.write("")
 c1, c2 = st.columns([1.4, 1], gap="medium")
 with c1:

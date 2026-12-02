@@ -24,33 +24,56 @@ ICONS = {
 }
 
 
+_NUMBER = re.compile(r"^(-?[\d,]*\.?\d+)(%| h)?$")
+
+
+def count_spec(value: str) -> tuple[float, int, str] | None:
+    """Count-up target from the displayed text: '700', '1,234', '67.6%', '38.8 h'. Anything else
+    (e.g. '–', '17/19 pass') is shown as is. The animation always ends on the original text."""
+    m = _NUMBER.match(value.strip())
+    if not m:
+        return None
+    num = m.group(1).replace(",", "")
+    dec = len(num.split(".")[1]) if "." in num else 0
+    return float(num), dec, m.group(2) or ""
+
+
 def kpi_html(label: str, value: str, icon: str = "box", foot: str = "", swatch: str | None = None,
-             count: tuple[float, int, str] | None = None, meter: str = "", index: int | None = None) -> str:
-    """One tile. Optional, used by the Overview only (other pages produce the same HTML as before):
-    count  = (number, decimals, suffix): the client counts up to `value`, which stays the final text;
-    meter  = progress-bar HTML shown under the value (components.progress.meter_html);
-    index  = position in the entrance stagger."""
+             meter: str = "", index: int | None = None, key: str | None = None, pad: bool = False,
+             count: tuple[float, int, str] | None = None) -> str:
+    """One tile.
+    meter = progress-bar HTML shown under the value (components.progress.meter_html);
+    index = position in the entrance stagger (None: a plain, static tile);
+    key   = identity for the count-up (a tile keeps counting from its previous value on reruns);
+    pad   = reserve the bar's space when another tile in the row has one, so tiles stay level."""
     sw = f'<span class="cb-swatch" style="background:{swatch}"></span>' if swatch else ""
     cls, attrs, val_attrs = "cb-kpi", "", ""
     if index is not None:
         cls += " cb-kpi--anim"
         attrs = f' style="--i:{index}"'
-        meter = meter or '<div class="cb-meter-gap" aria-hidden="true"></div>'   # keeps tiles in a row level
-    if count is not None and count[0] is not None and math.isfinite(count[0]):
-        num, dec, suffix = count
-        key = "k_" + re.sub(r"\W+", "_", label.lower())
-        val_attrs = (f' data-cb-count="{float(num):.6f}" data-cb-dec="{int(dec)}" data-cb-suffix="{html.escape(suffix)}"'
-                     f' data-cb-key="{key}" data-cb-delay="{120 + 70 * (index or 0)}"')
+        if not meter and pad:
+            meter = '<div class="cb-meter-gap" aria-hidden="true"></div>'
+        spec = count if count is not None else count_spec(value)
+        if spec is not None and math.isfinite(spec[0]):
+            num, dec, suffix = spec
+            k = key or "k_" + re.sub(r"\W+", "_", label.lower())
+            val_attrs = (f' data-cb-count="{float(num):.6f}" data-cb-dec="{int(dec)}" '
+                         f'data-cb-suffix="{html.escape(suffix)}" data-cb-key="{html.escape(k)}" '
+                         f'data-cb-delay="{120 + 70 * index}"')
     return (f'<div class="{cls}"{attrs}><div class="cb-kpi-label"><span class="cb-kpi-icon">{ICONS.get(icon, "")}</span>'
             f'{sw}{html.escape(label)}</div><div class="cb-kpi-value"{val_attrs}>{html.escape(value)}</div>'
             f'{meter}<div class="cb-kpi-foot">{foot}</div></div>')
 
 
-def kpi_row(items: list[dict], columns: int | None = None, animate_from: int | None = None) -> None:
-    """items: [{'label', 'value', 'icon', 'foot', 'swatch', 'count', 'meter'}]. Footnotes may contain <b> only.
-    animate_from: stagger index of the first tile (Overview); None keeps the plain tiles."""
+def kpi_row(items: list[dict], columns: int | None = None, animate_from: int | None = 0,
+            key: str | None = None) -> None:
+    """items: [{'label', 'value', 'icon', 'foot', 'swatch', 'meter'}]. Footnotes may contain <b> only.
+    animate_from: stagger index of the first tile (None: static tiles).
+    key: prefix that identifies the tiles across reruns when their labels change (e.g. a selected city)."""
     cols = st.columns(columns or len(items), gap="small")
+    pad = any(item.get("meter") for item in items)
     for i, item in enumerate(items):
         with cols[i % len(cols)]:
             index = None if animate_from is None else animate_from + i
-            st.markdown(kpi_html(**item, index=index), unsafe_allow_html=True)
+            st.markdown(kpi_html(**item, index=index, pad=pad, key=f"{key}_{i}" if key else None),
+                        unsafe_allow_html=True)

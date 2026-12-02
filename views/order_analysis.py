@@ -10,6 +10,7 @@ from components.data_tables import csv_button, dt_col, hours_col
 from components.header import card, empty_state, page_header
 from components.kpi_cards import kpi_row
 from components.page_data import require
+from components.progress import kpi_meter, outcome_sla_panel
 from config.database import safe_error
 from services.order_service import order_logs
 from utils.calculations import ORDER_STATUSES, kpis
@@ -75,12 +76,20 @@ if f.empty:
     empty_state("No orders match these filters.")
     st.stop()
 k = kpis(f)
+n = k["total_orders"]
 kpi_row([
-    dict(label="Matching Orders", value=fmt_int(k["total_orders"]), icon="box", foot=f"of {len(facts):,}"),
-    dict(label="Success Rate", value=fmt_pct(k["success_rate"]), icon="check", foot=f"{k['delivered']} delivered"),
+    dict(label="Matching Orders", value=fmt_int(n), icon="box", foot=f"of {len(facts):,}",
+         meter=kpi_meter(n, len(facts), "var(--cb-highlight)", "oa_match", "Orders matching the filters")),
+    dict(label="Success Rate", value=fmt_pct(k["success_rate"]), icon="check", foot=f"{k['delivered']} delivered",
+         meter=kpi_meter(k["delivered"], n, "var(--cb-delivered)", "oa_succ", "Delivered of matching orders", 370)),
     dict(label="Avg Aging", value=fmt_hours(k["avg_aging_hours"]), icon="clock", foot="Pickup → final outcome"),
-    dict(label="SLA Breaches", value=fmt_int(k["sla_breaches"]), icon="alert", foot=f"{fmt_pct(k['sla_breach_rate'])} of matching"),
+    dict(label="SLA Breaches", value=fmt_int(k["sla_breaches"]), icon="alert", foot=f"{fmt_pct(k['sla_breach_rate'])} of matching",
+         meter=kpi_meter(k["sla_breaches"], n, "var(--cb-accent)", "oa_sla", "Matching orders that breached their SLA", 510)),
 ])
+st.write("")
+with card("oa_mix", "Matching orders: outcome mix and SLA breaches",
+          "Delivered vs Returned vs Lost for the orders that match the filters, and the SLA breach share by route"):
+    outcome_sla_panel(f, "oa")
 st.write("")
 
 table = f.sort_values("order_delivery_date", ascending=False).assign(

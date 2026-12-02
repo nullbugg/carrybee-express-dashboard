@@ -89,7 +89,7 @@ def status_colors() -> dict:
 def inject_css() -> None:
     t = tokens()
     variables = "\n".join(f"  --cb-{k.replace('_', '-')}: {v};" for k, v in t.items() if isinstance(v, str))
-    css = (ASSETS_DIR / "styles.css").read_text(encoding="utf-8")
+    css = "\n".join((ASSETS_DIR / name).read_text(encoding="utf-8") for name in ("styles.css", "motion.css"))
     st.html(f"<style>:root {{\n{variables}\n  --cb-font: {FONT_STACK};\n}}\n{css}</style>")
 
 

@@ -1,38 +1,27 @@
-"""Overview-only motion layer: a stylesheet and a small script, injected once per page view.
+"""App-wide motion layer: the script in assets/motion.js, injected once per run from app.py.
+(Its stylesheet, assets/motion.css, is loaded with the global CSS by utils.theme.inject_css.)
 
-The content is constant (no data, no user input), so Streamlit keeps the same element across
-reruns and the script is not re-executed by unrelated widget interactions. The script runs in
-the page itself (st.html with JavaScript enabled), like the theme sync in utils/theme.py.
+The injected content is constant (no data, no user input), so Streamlit keeps the same element
+across reruns and page changes and the script is not re-executed by unrelated interactions. It
+runs in the page itself (st.html with JavaScript enabled), like the theme sync in utils/theme.py.
 """
 from __future__ import annotations
 
 from functools import lru_cache
 
-import plotly.graph_objects as go
 import streamlit as st
 
 from config.settings import ASSETS_DIR
 
-# Plotly animates between states when a figure is updated in place (e.g. a filter change).
-TRANSITION = dict(duration=550, easing="cubic-in-out")
-
 
 @lru_cache(maxsize=1)
-def _assets() -> tuple[str, str]:
-    return ((ASSETS_DIR / "overview.css").read_text(encoding="utf-8"),
-            (ASSETS_DIR / "overview.js").read_text(encoding="utf-8"))
+def _script() -> str:
+    return (ASSETS_DIR / "motion.js").read_text(encoding="utf-8")
 
 
-def inject_overview_motion() -> None:
-    css, js = _assets()
-    st.html(f'<style>{css}</style><div class="cb-ov-marker" aria-hidden="true"></div><script>{js}</script>',
+def inject_motion() -> None:
+    st.html(f'<div class="cb-motion-marker" aria-hidden="true"></div><script>{_script()}</script>',
             unsafe_allow_javascript=True)
-
-
-def with_transition(fig: go.Figure) -> go.Figure:
-    """Smoothly animate data changes when Streamlit updates this figure in place."""
-    fig.update_layout(transition=TRANSITION)
-    return fig
 
 
 def kpi_skeleton() -> str:

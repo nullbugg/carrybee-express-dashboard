@@ -5,6 +5,7 @@ import streamlit as st
 from components.data_tables import data_table
 from components.header import card, note, page_header
 from components.kpi_cards import kpi_row
+from components.progress import kpi_meter, segmented_html
 from config.database import safe_error
 from services import analytics_service as svc
 from services import quality_service as q
@@ -27,13 +28,15 @@ except Exception as exc:
 status = svc.connection_status()
 fails = int((checks["result"] == "FAIL").sum())
 notes = int((checks["result"] == "NOTE").sum())
+passes = len(checks) - fails - notes
 c = dict(zip(counts["table_name"], counts["rows"]))
 kpi_row([
     dict(label="customers", value=fmt_int(c.get("customers")), icon="user", foot="rows"),
     dict(label="delivery_men", value=fmt_int(c.get("delivery_men")), icon="user", foot="rows"),
     dict(label="orders", value=fmt_int(c.get("orders")), icon="box", foot="rows"),
     dict(label="order_logs", value=fmt_int(c.get("order_logs")), icon="calendar", foot="rows (events, not orders)"),
-    dict(label="Integrity Checks", value=f"{len(checks) - fails - notes}/{len(checks)} pass", icon="check",
+    dict(label="Integrity Checks", value=f"{passes}/{len(checks)} pass", icon="check",
+         meter=kpi_meter(passes, len(checks), "var(--cb-good-text)", "dq_pass", "Integrity checks passed"),
          foot=f"<b>{fails}</b> failures · <b>{notes}</b> documented notes"),
 ])
 st.write("")
@@ -41,6 +44,10 @@ st.write("")
 c1, c2 = st.columns([1.5, 1], gap="medium")
 with c1:
     with card("checks", "Integrity checks", "database/validation.sql · failing_rows = 0 is a pass"):
+        st.markdown(segmented_html([dict(label="Pass", count=passes, color="var(--cb-good-text)"),
+                                    dict(label="Note", count=notes, color="var(--cb-warn-text)"),
+                                    dict(label="Fail", count=fails, color="var(--cb-bad-text)")],
+                                   len(checks), key="dq_seg", unit="checks"), unsafe_allow_html=True)
         data_table(checks[["n", "result", "check_name", "failing_rows", "severity"]], key="dq_checks",
                    export_name="integrity_checks", height=705, column_config={
                        "n": st.column_config.NumberColumn("#", width="small"), "result": "Result",

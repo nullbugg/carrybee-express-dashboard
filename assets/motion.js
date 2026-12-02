@@ -1,13 +1,14 @@
-/* Overview page motion (no libraries). Injected by components/motion.py on the Overview only.
+/* CarryBee motion layer (all pages, no libraries). Injected once by components/motion.py.
  *
  * Principles
  * - The server HTML is always the final, correct state. This script only animates towards it:
  *   KPI numbers count up and end on the exact server text; bars animate to the server width.
- * - Animations run when something is new: a fresh visit (numbers from 0), or a value that
- *   changed after a filter (numbers and bars move from the previous value). Reruns that do not
- *   change a value replay nothing, because Streamlit keeps the same DOM nodes.
- * - Cards below the fold appear when scrolled to; each chart's entrance runs once per visit.
- * - prefers-reduced-motion, missing Web Animations support or any error: nothing is animated.
+ * - Animations run when something is new: a page visit (numbers from 0), or a value that changed
+ *   after a filter (numbers and bars move from the previous value). Reruns that do not change a
+ *   value replay nothing, because Streamlit keeps the same DOM nodes.
+ * - Cards appear with a stagger; cards below the fold or inside a hidden tab appear when shown.
+ *   Each chart's entrance runs once per chart element.
+ * - prefers-reduced-motion, missing browser support or any error: nothing is animated.
  */
 (function () {
   "use strict";
@@ -15,9 +16,17 @@
   if (!W.matchMedia || W.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!Element.prototype.animate || !W.IntersectionObserver || !W.MutationObserver) return;
 
-  var S = W.__cbOv || (W.__cbOv = { vals: {}, mo: null, io: null, raf: 0, slot: 0 });
+  var S = W.__cbMotion || (W.__cbMotion = { vals: {}, mo: null, io: null, raf: 0, slot: 0, path: null });
   var EASE = "cubic-bezier(.22,1,.36,1)";
   var CARD = '[class*="st-key-card_"]';
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  function active() { return !!D.querySelector(".cb-motion-marker"); }
+
+  function newVisit() {                      // another page (or the first one): count from zero again
+    var p = W.location.pathname;
+    if (S.path !== p) { S.path = p; S.vals = {}; S.slot = 0; }
+  }
 
   function schedule() {
     if (S.raf) return;
@@ -28,13 +37,8 @@
   }
 
   function scan() {
-    var marker = D.querySelector(".cb-ov-marker");
-    if (!marker) return;                       // not on the Overview
-    if (!marker.__cbSeen) {                    // new visit: count from zero, restart the stagger
-      marker.__cbSeen = true;
-      S.vals = {};
-      S.slot = 0;
-    }
+    if (!active()) return;
+    newVisit();
     counts();
     bars();
     cards();
@@ -48,7 +52,7 @@
       if (el.__cbV === v) return;
       el.__cbV = v;
       var key = el.getAttribute("data-cb-key"), to = parseFloat(v);
-      var from = Object.prototype.hasOwnProperty.call(S.vals, key) ? S.vals[key] : 0;
+      var from = has(S.vals, key) ? S.vals[key] : 0;
       S.vals[key] = to;
       var tn = el.firstChild;
       if (!tn || tn.nodeType !== 3 || !isFinite(to) || from === to) return;
@@ -70,14 +74,14 @@
     });
   }
 
-  /* ---------- progress bars (width %) and segmented bar (flex-grow share) ---------- */
+  /* ---------- progress bars (width %) and segmented bars (flex-grow share) ---------- */
   function bars() {
     D.querySelectorAll("[data-cb-w]").forEach(function (el) {
       var v = el.getAttribute("data-cb-w");
       if (el.__cbV === v) return;
       el.__cbV = v;
       var key = el.getAttribute("data-cb-key"), to = parseFloat(v);
-      var from = Object.prototype.hasOwnProperty.call(S.vals, key) ? S.vals[key] : 0;
+      var from = has(S.vals, key) ? S.vals[key] : 0;
       S.vals[key] = to;
       if (!isFinite(to) || from === to) return;
       var a = {}, b = {};
@@ -88,7 +92,7 @@
     });
   }
 
-  /* ---------- cards: staggered entrance, below-the-fold ones on scroll ---------- */
+  /* ---------- cards: staggered entrance; below the fold / hidden tab: when shown ---------- */
   function nextDelay() {
     var now = W.performance.now(), d = Math.max(0, S.slot - now);
     S.slot = now + d + 90;
@@ -98,9 +102,9 @@
   function reveal(card) {
     card.setAttribute("data-cb-reveal", "in");
     card.__cbDelay = nextDelay();
+    card.__cbStart = W.performance.now();
     card.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }],
                  { duration: 650, delay: card.__cbDelay, easing: EASE, fill: "backwards" });
-    card.__cbStart = W.performance.now();
     charts();
   }
 
@@ -110,7 +114,7 @@
         entries.forEach(function (e) {
           if (e.isIntersecting) { S.io.unobserve(e.target); reveal(e.target); }
         });
-      }, { rootMargin: "0px 0px -4% 0px", threshold: 0.06 });
+      }, { rootMargin: "0px 0px -4% 0px", threshold: 0.04 });
     }
     return S.io;
   }
@@ -120,12 +124,13 @@
     D.querySelectorAll(CARD).forEach(function (c) {
       if (c.__cbCard) return;
       c.__cbCard = true;
-      if (c.getBoundingClientRect().top < vh * 0.96) reveal(c);
+      var r = c.getBoundingClientRect(), hidden = r.width === 0 && r.height === 0;
+      if (!hidden && r.top < vh * 0.96) reveal(c);
       else { c.setAttribute("data-cb-reveal", "pending"); io().observe(c); }
     });
   }
 
-  /* ---------- charts: entrance once per chart node ---------- */
+  /* ---------- charts: entrance once per chart element ---------- */
   function charts() {
     D.querySelectorAll(CARD + '[data-cb-reveal="in"] .js-plotly-plot').forEach(function (gd) {
       if (gd.__cbChart || !gd._fullLayout || !gd.querySelector(".main-svg .overplot, .main-svg .plot")) return;
@@ -149,24 +154,30 @@
     });
   }
 
+  function byX(nodes) {                     // left-to-right order for marker-only traces
+    return Array.prototype.slice.call(nodes).map(function (n) { return [n.getBoundingClientRect().left, n]; })
+      .sort(function (a, b) { return a[0] - b[0]; }).map(function (p) { return p[1]; });
+  }
+
   function animateChart(gd, delay) {
     var end = delay;
-    // Bars grow from the baseline, one after another.
-    gd.querySelectorAll(".barlayer .trace").forEach(function (tr) {
+    // Bars grow from the baseline, one after another (horizontal: left to right).
+    gd.querySelectorAll(".barlayer .trace").forEach(function (tr, ti) {
       var d0 = tr.__data__ && tr.__data__[0], horizontal = d0 && d0.trace && d0.trace.orientation === "h";
       var pts = Array.prototype.slice.call(tr.querySelectorAll("g.point > path"));
       if (horizontal) pts.reverse();                       // Plotly draws bottom-up; grow top-down
-      var n = pts.length, step = n > 1 ? Math.min(110, 700 / n) : 0;
+      var n = pts.length, step = n > 1 ? Math.min(110, 700 / n) : 0, t0 = delay + ti * 120;
       pts.forEach(function (p, k) {
         p.style.transformBox = "fill-box";
         p.style.transformOrigin = horizontal ? "0% 50%" : "50% 100%";
         p.animate([{ transform: horizontal ? "scaleX(0)" : "scaleY(0)" }, { transform: "none" }],
-                  { duration: 800, delay: delay + k * step, easing: EASE, fill: "backwards" });
+                  { duration: 800, delay: t0 + k * step, easing: EASE, fill: "backwards" });
       });
-      end = Math.max(end, delay + n * step + 500);
-      fade(tr.querySelectorAll("text"), delay + n * step + 450, 350);
+      end = Math.max(end, t0 + n * step + 500);
+      fade(tr.querySelectorAll("text"), t0 + n * step + 450, 350);
     });
     // Lines draw left to right (chronological order); markers appear as the line reaches them.
+    // Marker-only traces (scatter plots) sweep in from left to right.
     gd.querySelectorAll(".scatterlayer .trace").forEach(function (tr) {
       var DUR = 1300, line = tr.querySelector("path.js-line");
       if (line) {
@@ -175,12 +186,25 @@
                       { strokeDasharray: "1000 1000", strokeDashoffset: 0 }],
                      { duration: DUR, delay: delay, easing: "cubic-bezier(.45,0,.25,1)", fill: "backwards" });
       }
-      var pts = tr.querySelectorAll(".points path.point"), n = pts.length;
+      var pts = line ? Array.prototype.slice.call(tr.querySelectorAll(".points path.point"))
+                     : byX(tr.querySelectorAll(".points path.point"));
+      var n = pts.length, span = line ? DUR : Math.min(900, 40 * n);
       pts.forEach(function (p, k) {
         p.animate([{ opacity: 0 }, { opacity: 1 }],
-                  { duration: 260, delay: delay + (n > 1 ? DUR * k / (n - 1) : 0), easing: "ease-out", fill: "backwards" });
+                  { duration: 300, delay: delay + (n > 1 ? span * k / (n - 1) : 0), easing: "ease-out", fill: "backwards" });
       });
-      end = Math.max(end, delay + DUR);
+      fade(tr.querySelectorAll(".text text, .textpoint"), delay + span * 0.6, 400);
+      end = Math.max(end, delay + span);
+    });
+    // Box plots: boxes rise from their median line, then the individual orders appear.
+    gd.querySelectorAll(".boxlayer .trace").forEach(function (tr, ti) {
+      tr.querySelectorAll("path.box").forEach(function (b) {
+        b.style.transformBox = "fill-box"; b.style.transformOrigin = "50% 50%";
+        b.animate([{ transform: "scaleY(0)", opacity: 0 }, { transform: "none", opacity: 1 }],
+                  { duration: 700, delay: delay + ti * 140, easing: EASE, fill: "backwards" });
+      });
+      fade(tr.querySelectorAll(".points path"), delay + ti * 140 + 350, 500);
+      end = Math.max(end, delay + ti * 140 + 700);
     });
     // Heatmap: cells sweep in from the top, then the numbers.
     gd.querySelectorAll(".heatmaplayer image, .hm image").forEach(function (img) {
@@ -197,8 +221,7 @@
   // browser paints the new value, so a changed KPI never flashes its final text first.
   function onMutation() {
     try {
-      var m = D.querySelector(".cb-ov-marker");
-      if (m && m.__cbSeen) { counts(); bars(); }
+      if (active() && S.path === W.location.pathname) { counts(); bars(); }
     } catch (e) { /* never break the page */ }
     schedule();
   }

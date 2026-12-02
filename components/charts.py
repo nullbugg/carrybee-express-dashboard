@@ -17,12 +17,15 @@ from utils.theme import plotly_template, status_colors, tokens
 CONFIG = {"displaylogo": False, "responsive": True,
           "modeBarButtonsToRemove": ["lasso2d", "select2d", "autoScale2d", "toggleSpikelines"]}
 STATUS_LABEL = {"Delivery": "Delivered", "Return": "Returned", "Lost": "Lost"}
+# When Streamlit updates a figure in place (e.g. after a filter change), Plotly animates from the
+# old to the new data. The first draw is animated by assets/motion.js instead.
+TRANSITION = dict(duration=550, easing="cubic-in-out")
 
 
 def show(fig: go.Figure, key: str, height: int = 320, clickable: bool = False):
     """Render a figure with the app template. Returns the clicked categories when clickable."""
     tpl = plotly_template()
-    fig.update_layout(template=tpl, height=height)
+    fig.update_layout(template=tpl, height=height, transition=TRANSITION)
     # Explicit layout values set by the builders win over the template; transparent backgrounds always.
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     fig.update_xaxes(automargin=True)

@@ -1,0 +1,169 @@
+/* CarryBee motion + interaction layer (all pages). Appended to styles.css by utils/theme.inject_css.
+   Colours come from the --cb-* theme variables, so every rule follows Dark/Light.
+   Every rule starts from the final, correct state: animations only add an entrance, and nothing
+   loops except the loading shimmer, which exists only while a chart is still being drawn. */
+
+:root { --cb-ease: cubic-bezier(.22, 1, .36, 1); }
+.cb-motion-marker { display: none; }
+
+@keyframes cb-in {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes cb-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- page entrance ---------- */
+.cb-header { animation: cb-in .55s var(--cb-ease) backwards; }
+.cb-insight, .cb-note { animation: cb-fade .5s ease .15s backwards; }
+
+/* ---------- KPI tiles: staggered entrance, hover lift ---------- */
+.cb-kpi.cb-kpi--anim {
+  position: relative; overflow: hidden;
+  animation: cb-in .6s var(--cb-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  transition: transform .28s var(--cb-ease), box-shadow .28s ease, border-color .28s ease;
+}
+.cb-kpi.cb-kpi--anim::before {          /* faint top sheen: glass edge */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cb-border-strong), transparent);
+}
+.cb-kpi.cb-kpi--anim:hover {
+  transform: translateY(-3px); border-color: var(--cb-border-strong);
+  box-shadow: var(--cb-shadow-hover), 0 0 0 1px var(--cb-accent-soft);
+}
+.cb-kpi--anim .cb-kpi-value { font-variant-numeric: tabular-nums; }
+.cb-kpi--anim .cb-kpi-icon { transition: color .28s ease, border-color .28s ease, background .28s ease; }
+.cb-kpi--anim:hover .cb-kpi-icon { color: var(--cb-accent-text); border-color: var(--cb-accent-soft); background: var(--cb-accent-soft); }
+.cb-kpi--anim .cb-meter { margin: 9px 0 1px; }
+.cb-kpi--anim .cb-meter-gap { height: 6px; margin: 9px 0 1px; }
+
+/* ---------- glass cards: shadow, border and accent ring on hover (no movement: charts and grids
+   inside keep exact pointer positions for hover, zoom, pan and selection) ---------- */
+[class*="st-key-card_"] { transition: border-color .28s ease, box-shadow .28s ease; }
+[class*="st-key-card_"]:hover {
+  border-color: var(--cb-border-strong);
+  box-shadow: var(--cb-shadow-hover), 0 0 0 1px var(--cb-accent-soft);
+}
+/* set by the script only: cards below the fold or in a hidden tab wait until shown */
+[data-cb-reveal="pending"] { opacity: 0; }
+/* chart data layer hidden for the two frames before its entrance animation starts */
+.js-plotly-plot[data-cb-prep] .overplot, .js-plotly-plot[data-cb-prep] .plot { opacity: 0; }
+
+/* ---------- progress indicators ---------- */
+.cb-meter {
+  position: relative; height: 6px; border-radius: 999px; background: var(--cb-track); overflow: hidden;
+  transition: transform .25s var(--cb-ease);
+}
+.cb-meter-fill { display: block; height: 100%; border-radius: inherit; transition: filter .25s ease; }
+.cb-meter:hover { transform: scaleY(1.5); }           /* thicker, same length: the value is unchanged */
+.cb-meter:hover .cb-meter-fill { filter: brightness(1.12) saturate(1.05); }
+
+.cb-seg {
+  display: flex; gap: 3px; height: 16px; border-radius: 999px; overflow: hidden;
+  background: var(--cb-track); margin: 10px 0 14px;
+}
+.cb-seg-part { display: block; height: 100%; flex-basis: 0; flex-shrink: 1; min-width: 0;
+  transition: opacity .2s ease, filter .2s ease; }
+.cb-seg-part:first-child { border-radius: 999px 0 0 999px; }
+.cb-seg-part:last-child { border-radius: 0 999px 999px 0; }
+.cb-seg:hover .cb-seg-part:not(:hover) { opacity: .45; }
+.cb-seg-part:hover { filter: brightness(1.1); }
+.cb-seg-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.cb-seg-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--cb-text-2); }
+.cb-seg-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.cb-seg-name { color: var(--cb-text-2); }
+.cb-seg-val { color: var(--cb-text-3); font-variant-numeric: tabular-nums; }
+.cb-seg-val b { color: var(--cb-text); font-weight: 600; }
+
+.cb-rate-row { margin: 4px 0 12px; }
+.cb-rate-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px;
+  color: var(--cb-text-2); margin-bottom: 6px; }
+.cb-rate-val { color: var(--cb-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cb-rate-val b { color: var(--cb-text); font-weight: 600; }
+.cb-rate-total { padding-top: 10px; border-top: 1px solid var(--cb-border); }
+.cb-panel-label { font-size: 12px; color: var(--cb-text-3); margin: 6px 0 0; }
+
+/* ---------- buttons ---------- */
+[data-testid^="stBaseButton"] {
+  transition: transform .18s var(--cb-ease), box-shadow .2s ease, border-color .2s ease,
+              background-color .2s ease, color .2s ease !important;
+}
+[data-testid^="stBaseButton"]:hover:not(:disabled) {
+  transform: translateY(-1px); box-shadow: 0 6px 16px -8px var(--cb-accent);
+}
+[data-testid^="stBaseButton"]:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: none; }
+[data-testid^="stBaseButton"]:focus-visible, .cb-focusable:focus-visible, summary:focus-visible,
+[data-testid="stSidebarNavLink"]:focus-visible, a:focus-visible {
+  outline: 2px solid var(--cb-accent) !important; outline-offset: 2px;
+}
+
+/* ---------- inputs, selects, date pickers, text areas (React Aria in Streamlit 1.64; BaseWeb kept as fallback) ---------- */
+.react-aria-ComboBox > [role="group"], [data-testid="stTextInputRootElement"], [data-testid="stDateInputField"],
+[data-testid="stTextArea"] textarea, [data-baseweb="input"], [data-baseweb="select"] > div {
+  transition: border-color .2s ease, box-shadow .2s ease !important;
+}
+.react-aria-ComboBox > [role="group"]:hover, [data-testid="stTextInputRootElement"]:hover,
+[data-testid="stDateInputField"]:hover, [data-testid="stTextArea"] textarea:hover {
+  border-color: var(--cb-border-strong) !important;
+}
+.react-aria-ComboBox > [role="group"]:focus-within, [data-testid="stTextInputRootElement"]:focus-within,
+[data-testid="stDateInputField"]:focus-within, [data-testid="stTextArea"] textarea:focus,
+[data-baseweb="input"]:focus-within, [data-baseweb="select"] > div:focus-within {
+  border-color: var(--cb-accent) !important; box-shadow: 0 0 0 3px var(--cb-accent-soft) !important;
+}
+
+/* ---------- tabs and navigation ---------- */
+[data-testid="stTab"], [data-baseweb="tab"] { border-radius: 8px 8px 0 0; transition: background-color .2s ease, color .2s ease; }
+[data-testid="stTab"]:hover, [data-baseweb="tab"]:hover { background: var(--cb-surface-2); }
+[data-testid="stTab"][aria-selected="true"] { color: var(--cb-text); }
+[data-testid="stTab"]:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: -2px; }
+.react-aria-SelectionIndicator, [data-baseweb="tab-highlight"] { background-color: var(--cb-accent) !important; }
+[data-testid="stSidebarNavLink"] { transition: background-color .2s ease, transform .2s var(--cb-ease); }
+[data-testid="stSidebarNavLink"]:hover { background: var(--cb-surface-2); transform: translateX(2px); }
+[data-testid="stSidebarNavLink"][aria-current="page"]:hover { background: var(--cb-accent-soft); }
+
+/* ---------- expanders, code blocks, data grids, alerts, badges ---------- */
+[data-testid="stExpander"] details { transition: border-color .2s ease, box-shadow .2s ease; }
+[data-testid="stExpander"] details:hover { border-color: var(--cb-border-strong); }
+[data-testid="stExpander"] summary { transition: color .2s ease; }
+[data-testid="stExpander"] summary:hover { color: var(--cb-accent-text); }
+[data-testid="stCode"] { border-radius: 12px; transition: box-shadow .25s ease; }
+[data-testid="stCode"]:hover { box-shadow: 0 0 0 1px var(--cb-border-strong), var(--cb-shadow); }
+[data-testid="stDataFrame"] { transition: box-shadow .25s ease; }
+[data-testid="stDataFrame"]:hover { box-shadow: 0 0 0 1px var(--cb-border-strong); }
+.cb-badge { transition: border-color .2s ease, background-color .2s ease; }
+.cb-badge:hover { border-color: var(--cb-border-strong); background: var(--cb-accent-soft); }
+.cb-chip { transition: border-color .2s ease; }
+.cb-chip:hover { border-color: var(--cb-accent); }
+
+/* ---------- loading placeholders ---------- */
+@keyframes cb-shimmer { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+.cb-skel-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 4px 0 12px;
+  animation: cb-fade .25s ease .35s backwards; }
+.cb-skel-tile { height: 104px; border-radius: 16px; border: 1px solid var(--cb-border); }
+.cb-skel-tile, [class*="st-key-card_"] .stPlotlyChart:not(:has(.main-svg)) {
+  background: linear-gradient(100deg, var(--cb-track) 35%, var(--cb-shimmer) 50%, var(--cb-track) 65%);
+  background-size: 250% 100%; animation: cb-shimmer 1.4s linear infinite;
+}
+[class*="st-key-card_"] .stPlotlyChart:not(:has(.main-svg)) { min-height: 240px; border-radius: 12px; }
+
+/* ---------- accessibility, print, small screens ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cb-header, .cb-insight, .cb-note, .cb-kpi.cb-kpi--anim, .cb-skel-row, .cb-skel-tile,
+  [class*="st-key-card_"] .stPlotlyChart:not(:has(.main-svg)) { animation: none !important; }
+  .cb-kpi.cb-kpi--anim, .cb-kpi--anim .cb-kpi-icon, [class*="st-key-card_"], .cb-meter, .cb-meter-fill,
+  .cb-seg-part, [data-testid^="stBaseButton"], [data-testid="stSidebarNavLink"], [data-testid="stTab"] {
+    transition: none !important;
+  }
+  .cb-kpi.cb-kpi--anim:hover, .cb-meter:hover, [data-testid^="stBaseButton"]:hover:not(:disabled),
+  [data-testid="stSidebarNavLink"]:hover { transform: none !important; }
+  [data-cb-reveal="pending"], .js-plotly-plot[data-cb-prep] .overplot, .js-plotly-plot[data-cb-prep] .plot { opacity: 1 !important; }
+}
+@media print {
+  [data-cb-reveal="pending"], .js-plotly-plot[data-cb-prep] .overplot, .js-plotly-plot[data-cb-prep] .plot { opacity: 1 !important; }
+}
+@media (max-width: 640px) {
+  .cb-skel-row { grid-template-columns: repeat(2, 1fr); }
+  .cb-seg-legend { gap: 6px 14px; }
+  .cb-rate-head { flex-wrap: wrap; }
+}

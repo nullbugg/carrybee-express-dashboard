@@ -12,16 +12,18 @@ SLA compliance, cities, delivery men, individual orders and City Change cases.
 
 | Page | What it shows |
 |---|---|
-| Overview | 8 KPIs (count-up, share bars), outcome mix and SLA breach rate by route, status distribution (click to filter), daily orders, delivered vs returned, daily return ratio, pickup × delivery route matrix, weekly performance, recent orders. Entrance animations; respects reduced motion |
-| City Performance | Orders, outcomes, success / return / SLA-breach rates per delivery city, ranking table, click-through city detail |
-| Delivery Man Performance | Top and lowest performers, return ratio and tenure scatter plots, Q5 flags, searchable ranking table |
-| Order Analysis | 8 filters, searchable order table, per-order log timeline |
-| City Change Analysis | Distinct City Change orders, outcomes, reasons, aging vs SLA, order log view |
-| SQL Assessment | Q1–Q6: question, assumptions, query (copy / edit / download), live result, interpretation |
-| Data Quality / About | Live integrity checks, missing values, duplicates, connection info, KPI definitions, methodology |
+| Overview | 8 KPIs (count-up, share bars), outcome mix and SLA breach rate by route, status distribution (click to filter), daily orders, delivered vs returned, daily return ratio, pickup × delivery route matrix, weekly performance, recent orders |
+| City Performance | Orders, outcomes, success / return / SLA-breach rates per delivery city, ranking table with rate bars, click-through city detail with its outcome mix and SLA breach bars |
+| Delivery Man Performance | Top and lowest performers, return ratio and tenure scatter plots, Q5 flags (share of roster), searchable ranking table with rate bars |
+| Order Analysis | 8 filters, outcome mix and SLA breach bars for the matching orders, searchable order table, per-order log timeline |
+| City Change Analysis | Distinct City Change orders, final-status mix and SLA breach bars, reasons, aging vs SLA, order log view |
+| SQL Assessment | Q1–Q6: question, assumptions, query (copy / edit / download), live result, interpretation, result-share bars (Q1, Q6) |
+| Data Quality / About | Live integrity checks (pass / note / fail bar), missing values, duplicates, connection info, KPI definitions, methodology |
 
 Every page supports CSV export of what it shows. Filters (closure date, delivery city, status) are shared across pages.
 Dark and Light themes are available from the sidebar.
+
+Motion and interaction are the same on every page (`assets/motion.css`, `assets/motion.js`): KPI numbers count up and land on the exact server value, cards and charts enter with a short stagger, and bars and numbers move from their previous value when a filter changes. Unrelated reruns replay nothing. Every progress bar is a real share of a real whole (num of den, clamped to 0–100 %, zero denominators drawn empty) and its tooltip states the count. Cards, buttons, inputs, tabs, meters and code blocks have hover and focus states. Plotly's own hover, zoom and selection are untouched. With `prefers-reduced-motion` nothing animates.
 
 ## Key results (all computed live; see `docs/VALIDATION_REPORT.md`)
 
@@ -145,6 +147,7 @@ City Change logs, malformed address), run the real query files, then drop the sc
 | Data grids stay dark in Light mode | The browser blocked local storage; everything else still switches (see `docs/ASSUMPTIONS.md`) |
 | `permission denied` on the public app | Re-run the GRANTs in `database/readonly_role.sql` after any re-import that recreated objects |
 | Old numbers after re-import | Sidebar → **Refresh data** (clears the 15-minute cache) |
+| Cloud app shows a `TypeError` right after a push | Fixed automatically: `app.py` reloads project modules whose files changed after a git pull. If it persists, reboot the app from the Streamlit Cloud menu |
 
 ## Security
 

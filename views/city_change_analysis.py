@@ -12,6 +12,7 @@ from components.filters import describe, filter_bar
 from components.header import card, empty_state, insight, page_header
 from components.kpi_cards import kpi_row
 from components.page_data import require
+from components.progress import kpi_meter, outcome_sla_panel
 from config.database import safe_error
 from services.order_service import order_logs
 from utils.calculations import ORDER_STATUSES, kpis
@@ -35,18 +36,28 @@ if cc.empty:
 k = kpis(cc)
 sc = status_colors()
 share = len(cc) / len(view) if len(view) else float("nan")
+n = k["total_orders"]
 kpi_row([
-    dict(label="City Change Orders", value=fmt_int(k["total_orders"]), icon="swap",
+    dict(label="City Change Orders", value=fmt_int(n), icon="swap",
+         meter=kpi_meter(n, len(view), "var(--cb-highlight)", "cc_share", "City Change orders of all filtered orders"),
          foot=f"<b>{fmt_pct(share)}</b> of filtered orders (distinct)"),
     dict(label="Delivered after Change", value=fmt_int(k["delivered"]), icon="check", swatch=sc["Delivery"],
+         meter=kpi_meter(k["delivered"], n, "var(--cb-delivered)", "cc_del", "Delivered of City Change orders", 370),
          foot=f"{fmt_pct(k['success_rate'])} · network {fmt_pct(kpis(view)['success_rate'])}"),
     dict(label="Returned after Change", value=fmt_int(k["returned"]), icon="undo", swatch=sc["Return"],
+         meter=kpi_meter(k["returned"], n, "var(--cb-returned)", "cc_ret", "Returned of City Change orders", 440),
          foot=f"{fmt_pct(k['return_rate'])} · network {fmt_pct(kpis(view)['return_rate'])}"),
     dict(label="Lost after Change", value=fmt_int(k["lost"]), icon="lost", swatch=sc["Lost"],
+         meter=kpi_meter(k["lost"], n, "var(--cb-lost)", "cc_lost", "Lost of City Change orders", 510),
          foot=f"{fmt_pct(k['lost_rate'])} of City Change orders"),
     dict(label="City Change SLA Breaches", value=fmt_int(k["sla_breaches"]), icon="alert",
+         meter=kpi_meter(k["sla_breaches"], n, "var(--cb-accent)", "cc_sla", "City Change orders that breached their SLA", 580),
          foot=f"{fmt_pct(k['sla_breach_rate'])} · network {fmt_pct(kpis(view)['sla_breach_rate'])}"),
 ])
+st.write("")
+with card("cc_mix", "City Change orders: final status and SLA breaches",
+          "Delivered vs Returned vs Lost after the change, and the SLA breach share by route (new delivery city)"):
+    outcome_sla_panel(cc, "cc", status_label="Final status of City Change orders")
 st.write("")
 
 reasons = cc.groupby("city_change_reason").agg(orders=("order_id", "nunique")).reset_index()

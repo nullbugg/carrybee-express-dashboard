@@ -2,11 +2,12 @@
 import streamlit as st
 
 from components import charts
-from components.data_tables import data_table, dt_col, pct_col
+from components.data_tables import data_table, dt_col
 from components.filters import describe, filter_bar
 from components.header import card, empty_state, insight, note, page_header
 from components.kpi_cards import kpi_row
 from components.page_data import require
+from components.progress import kpi_meter
 from services.rider_service import q5_flags, reference_date, rider_table
 from utils.formatting import fmt_hours, fmt_int, fmt_pct
 
@@ -30,18 +31,24 @@ t = rider_table(view, riders, ref)
 t["q5_flag"] = t["delivery_man_id"].map(q5_flags(facts, riders)).fillna(False).astype(bool)
 active = t[t["orders"] > 0].copy()
 delivered_view = view[view["order_status"] == "Delivery"]
+assigned, n_delivered, n_returned = int(active["orders"].sum()), int(active["delivered"].sum()), int(active["returned"].sum())
+n_flagged = int(t["q5_flag"].sum())
 kpi_row([
     dict(label="Delivery Men", value=fmt_int(len(active)), icon="user",
+         meter=kpi_meter(len(active), len(riders), "var(--cb-highlight)", "dm_active", "Delivery men with orders (of the roster)"),
          foot=f"with orders · {len(riders)} on the roster"),
-    dict(label="Assigned Orders", value=fmt_int(active["orders"].sum()), icon="box",
+    dict(label="Assigned Orders", value=fmt_int(assigned), icon="box",
          foot=f"<b>{active['orders'].mean():.1f}</b> per active rider"),
-    dict(label="Delivered", value=fmt_int(active["delivered"].sum()), icon="check",
-         foot=f"Success rate <b>{fmt_pct(active['delivered'].sum() / active['orders'].sum())}</b>"),
-    dict(label="Returned", value=fmt_int(active["returned"].sum()), icon="undo",
-         foot=f"Return ratio <b>{fmt_pct(active['returned'].sum() / active['orders'].sum())}</b> (returned ÷ assigned)"),
+    dict(label="Delivered", value=fmt_int(n_delivered), icon="check", swatch="var(--cb-delivered)",
+         meter=kpi_meter(n_delivered, assigned, "var(--cb-delivered)", "dm_deliv", "Delivered of assigned orders", 440),
+         foot=f"Success rate <b>{fmt_pct(n_delivered / assigned if assigned else float('nan'))}</b>"),
+    dict(label="Returned", value=fmt_int(n_returned), icon="undo", swatch="var(--cb-returned)",
+         meter=kpi_meter(n_returned, assigned, "var(--cb-returned)", "dm_ret", "Returned of assigned orders", 510),
+         foot=f"Return ratio <b>{fmt_pct(n_returned / assigned if assigned else float('nan'))}</b> (returned ÷ assigned)"),
     dict(label="Avg Delivery Time", value=fmt_hours(delivered_view["aging_hours"].mean()), icon="clock",
          foot="Pickup → delivery, delivered orders only"),
-    dict(label="Q5 Flagged", value=fmt_int(int(t["q5_flag"].sum())), icon="alert",
+    dict(label="Q5 Flagged", value=fmt_int(n_flagged), icon="alert",
+         meter=kpi_meter(n_flagged, len(riders), "var(--cb-accent)", "dm_q5", "Delivery men meeting both Q5 conditions (of the roster)", 650),
          foot="Tenure > 30 days and return ratio > 20%"),
 ])
 st.write("")
@@ -92,7 +99,9 @@ with card("table", "Delivery man ranking", "Rank by delivered orders, then succe
         "delivery_man_id": st.column_config.NumberColumn("ID", format="%d"), "delivery_man_name": "Name",
         "working_area": "Working area", "joining_date": dt_col("Joined"), "tenure_days": "Tenure (days)",
         "orders": "Orders", "delivered": "Delivered", "returned": "Returned", "lost": "Lost",
-        "success_rate": pct_col("Success rate"), "return_ratio": pct_col("Return ratio", "Returned ÷ assigned"),
+        "success_rate": st.column_config.ProgressColumn("Success rate", format="percent", min_value=0, max_value=1),
+        "return_ratio": st.column_config.ProgressColumn("Return ratio", format="percent", min_value=0, max_value=1,
+                                                        help="Returned ÷ assigned"),
         "sla_breaches": "SLA breaches", "avg_aging_hours": st.column_config.NumberColumn("Avg aging (h)", format="%.1f"),
         "q5_flag": st.column_config.CheckboxColumn("Q5 flag", help="Tenure > 30 days and return ratio > 20% (all orders)")})
 flagged = t[t["q5_flag"]].sort_values("return_ratio", ascending=False)
