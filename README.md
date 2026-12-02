@@ -95,7 +95,8 @@ same files does nothing; use `--replace` to reload, or `--check` to inspect with
 
 **Recommended for the public app:** create a read-only role and use *its* connection string in Streamlit Secrets
 (see `database/readonly_role.sql`). The app already runs every query in a read-only transaction, but a read-only role
-enforces it at the database too.
+enforces it at the database too. Create that role with SQL, not in the Neon console: console-created roles join
+`neon_superuser` and can create roles and databases regardless of grants.
 
 ## 5. Run and test locally
 
@@ -120,7 +121,7 @@ City Change logs, malformed address), run the real query files, then drop the sc
    repository = yours, branch = `main`, main file = `app.py`. Under **Advanced settings** choose Python 3.12 and paste
    into **Secrets**:
    ```toml
-   DATABASE_URL = "postgresql://carrybee_reader:<password>@<endpoint>.neon.tech/<database>?sslmode=require"
+   DATABASE_URL = "postgresql://carrybee_app:<password>@<endpoint>.neon.tech/<database>?sslmode=require"
    ```
 3. Deploy, open the `*.streamlit.app` URL in a private window, and check: sidebar shows *Connected · Neon*, all seven
    pages load, the SQL Assessment answers match the table above, and Dark/Light both work.

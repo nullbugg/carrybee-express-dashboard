@@ -15,3 +15,6 @@ venv/
 build/
 *.log
 docs/*.html
+
+# read-only connection string for Streamlit Cloud Secrets (local copy only)
+.streamlit/secrets.cloud.toml
