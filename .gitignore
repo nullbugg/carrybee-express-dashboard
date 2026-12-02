@@ -14,3 +14,4 @@ venv/
 # local build output
 build/
 *.log
+docs/*.html
