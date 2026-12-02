@@ -1,0 +1,50 @@
+# Native Streamlit theme. Both variants are defined so data grids and widgets match the
+# app's Dark/Light selector (the selector stores "Dark"/"Light" the same way Streamlit's
+# own Settings menu does). Colours mirror utils/theme.py.
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = false
+
+[theme]
+baseRadius = "10px"
+buttonRadius = "10px"
+showSidebarBorder = true
+baseFontSize = 15
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+
+[theme.dark]
+primaryColor = "#f5a524"
+backgroundColor = "#0b0f17"
+secondaryBackgroundColor = "#151b27"
+textColor = "#e8ecf3"
+borderColor = "#262e3d"
+dataframeBorderColor = "#232a38"
+dataframeHeaderBackgroundColor = "#121824"
+linkColor = "#7fb4f5"
+codeBackgroundColor = "#0f1520"
+
+[theme.dark.sidebar]
+backgroundColor = "#0e131d"
+secondaryBackgroundColor = "#151b27"
+
+[theme.light]
+primaryColor = "#b87500"
+backgroundColor = "#f4f6fa"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0f172a"
+borderColor = "#dfe3ea"
+dataframeBorderColor = "#e6e9ef"
+dataframeHeaderBackgroundColor = "#f1f4f8"
+linkColor = "#1f6fd1"
+codeBackgroundColor = "#f1f4f8"
+
+[theme.light.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f6fa"

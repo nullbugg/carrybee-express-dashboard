@@ -1,0 +1,9 @@
+# Runtime (tested with Python 3.12 on Streamlit Community Cloud and 3.14 locally)
+streamlit==1.64.0
+pandas==2.3.3
+numpy==2.5.3
+plotly==6.9.0
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+openpyxl==3.1.5
+python-dotenv==1.2.4
