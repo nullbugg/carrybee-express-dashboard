@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import html
+import math
+import re
 
 import streamlit as st
 
@@ -22,16 +24,33 @@ ICONS = {
 }
 
 
-def kpi_html(label: str, value: str, icon: str = "box", foot: str = "", swatch: str | None = None) -> str:
+def kpi_html(label: str, value: str, icon: str = "box", foot: str = "", swatch: str | None = None,
+             count: tuple[float, int, str] | None = None, meter: str = "", index: int | None = None) -> str:
+    """One tile. Optional, used by the Overview only (other pages produce the same HTML as before):
+    count  = (number, decimals, suffix): the client counts up to `value`, which stays the final text;
+    meter  = progress-bar HTML shown under the value (components.progress.meter_html);
+    index  = position in the entrance stagger."""
     sw = f'<span class="cb-swatch" style="background:{swatch}"></span>' if swatch else ""
-    return (f'<div class="cb-kpi"><div class="cb-kpi-label"><span class="cb-kpi-icon">{ICONS.get(icon, "")}</span>'
-            f'{sw}{html.escape(label)}</div><div class="cb-kpi-value">{html.escape(value)}</div>'
-            f'<div class="cb-kpi-foot">{foot}</div></div>')
+    cls, attrs, val_attrs = "cb-kpi", "", ""
+    if index is not None:
+        cls += " cb-kpi--anim"
+        attrs = f' style="--i:{index}"'
+        meter = meter or '<div class="cb-meter-gap" aria-hidden="true"></div>'   # keeps tiles in a row level
+    if count is not None and count[0] is not None and math.isfinite(count[0]):
+        num, dec, suffix = count
+        key = "k_" + re.sub(r"\W+", "_", label.lower())
+        val_attrs = (f' data-cb-count="{float(num):.6f}" data-cb-dec="{int(dec)}" data-cb-suffix="{html.escape(suffix)}"'
+                     f' data-cb-key="{key}" data-cb-delay="{120 + 70 * (index or 0)}"')
+    return (f'<div class="{cls}"{attrs}><div class="cb-kpi-label"><span class="cb-kpi-icon">{ICONS.get(icon, "")}</span>'
+            f'{sw}{html.escape(label)}</div><div class="cb-kpi-value"{val_attrs}>{html.escape(value)}</div>'
+            f'{meter}<div class="cb-kpi-foot">{foot}</div></div>')
 
 
-def kpi_row(items: list[dict], columns: int | None = None) -> None:
-    """items: [{'label', 'value', 'icon', 'foot', 'swatch'}]. Footnotes may contain <b> only."""
+def kpi_row(items: list[dict], columns: int | None = None, animate_from: int | None = None) -> None:
+    """items: [{'label', 'value', 'icon', 'foot', 'swatch', 'count', 'meter'}]. Footnotes may contain <b> only.
+    animate_from: stagger index of the first tile (Overview); None keeps the plain tiles."""
     cols = st.columns(columns or len(items), gap="small")
     for i, item in enumerate(items):
         with cols[i % len(cols)]:
-            st.markdown(kpi_html(**item), unsafe_allow_html=True)
+            index = None if animate_from is None else animate_from + i
+            st.markdown(kpi_html(**item, index=index), unsafe_allow_html=True)

@@ -12,7 +12,7 @@ SLA compliance, cities, delivery men, individual orders and City Change cases.
 
 | Page | What it shows |
 |---|---|
-| Overview | 8 KPIs, status distribution (click to filter), daily orders, delivered vs returned, daily return ratio, pickup × delivery route matrix, weekly performance, recent orders |
+| Overview | 8 KPIs (count-up, share bars), outcome mix and SLA breach rate by route, status distribution (click to filter), daily orders, delivered vs returned, daily return ratio, pickup × delivery route matrix, weekly performance, recent orders. Entrance animations; respects reduced motion |
 | City Performance | Orders, outcomes, success / return / SLA-breach rates per delivery city, ranking table, click-through city detail |
 | Delivery Man Performance | Top and lowest performers, return ratio and tenure scatter plots, Q5 flags, searchable ranking table |
 | Order Analysis | 8 filters, searchable order table, per-order log timeline |
