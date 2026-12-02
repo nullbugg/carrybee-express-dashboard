@@ -5,7 +5,7 @@ It answers the six SQL questions live against the database, and has seven pages 
 SLA compliance, cities, delivery men, individual orders and City Change cases.
 
 > **Live app:** _not deployed yet — see [Deploy](#6-deploy-github--streamlit-community-cloud)_
-> **Repository:** _add the GitHub URL after pushing_
+> **Repository:** <https://github.com/nullbugg/carrybee-express-dashboard>
 
 | Page | What it shows |
 |---|---|
