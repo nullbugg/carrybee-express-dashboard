@@ -16,8 +16,12 @@ import { globalView } from "@/lib/view";
 export default function Page(props: PageProps<"/">) {
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="Operations" title="Delivery Operations Overview"
-        subtitle="Outcomes, SLA compliance and daily trends. Orders are dated by their closure date (order_delivery_date), the day the final outcome happened." />
+      <PageHeader eyebrow="Operations" title="Delivery Operations Overview" icon="overview"
+        subtitle="Delivery outcomes, SLA compliance and daily order trends across the CarryBee network, at a glance."
+        facts={[
+          { icon: "calendar", text: "Orders are dated by their **closure date** · `order_delivery_date`" },
+          { icon: "check", text: "Closure date = the day the final outcome happened" },
+        ]} />
       <Suspense fallback={<PageSkeleton cards={4} />}><Overview sp={props.searchParams} /></Suspense>
     </div>
   );

@@ -39,8 +39,12 @@ export default function Page() {
 
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="Trust" title="Data Quality & About"
-        subtitle="Checks below ran on PostgreSQL against the dashboard's own data. Source files are loaded unchanged; nothing is deleted, filled or corrected." />
+      <PageHeader eyebrow="Trust" title="Data Quality & About" icon="shield"
+        subtitle="Integrity checks on the source data, the definitions behind every KPI, and how this dashboard was built."
+        facts={[
+          { icon: "database", text: "Checks ran on **PostgreSQL** against the dashboard's own data" },
+          { icon: "shield", text: "Source files loaded unchanged · nothing deleted, filled or corrected" },
+        ]} />
       <KpiRow items={[
         { label: "customers", value: fmtInt(counts.customers), icon: "user", foot: "rows" },
         { label: "delivery_men", value: fmtInt(counts.delivery_men), icon: "user", foot: "rows" },

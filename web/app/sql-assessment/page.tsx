@@ -55,8 +55,12 @@ export default function Page() {
 
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="Assessment" title="SQL Assessment · Q1–Q6" chip="Read-only · SELECT only"
-        subtitle="Every result below was produced by running the query text shown on PostgreSQL, against the same data the dashboard uses. Nothing is hardcoded." />
+      <PageHeader eyebrow="Assessment" title="SQL Assessment · Q1–Q6" chip="Read-only · SELECT only" icon="database"
+        subtitle="The six assessment questions, each with its assumptions, the exact SQL query, the result and what it means."
+        facts={[
+          { icon: "database", text: "Every result comes from running the query shown on **PostgreSQL**" },
+          { icon: "check", text: "Same data as the dashboard · nothing is hardcoded" },
+        ]} />
       <Section index={0} title="Answers at a glance" sub="Pulled from the query results below">
         <DataTable columns={[{ key: "Question", label: "Question" }, { key: "Measure", label: "Measure" }, { key: "Answer", label: "Answer" }]}
           rows={summary} />

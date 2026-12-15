@@ -25,8 +25,13 @@ export const metadata: Metadata = { title: "City Change Analysis" };
 export default function Page(props: PageProps<"/city-change">) {
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="Exceptions" title="City Change Analysis"
-        subtitle="A City Change is a log whose description reads “City Change processed”. Hold logs for “Customer Unreachable” are not City Changes. Final status comes from the orders table." />
+      <PageHeader eyebrow="Exceptions" title="City Change Analysis" icon="swap"
+        subtitle="Orders that went through a City Change: how often it happens, why, and how those orders finally ended."
+        facts={[
+          { icon: "swap", text: "City Change = a log that reads **“City Change processed”**" },
+          { icon: "info", text: "“Customer Unreachable” hold logs are not City Changes" },
+          { icon: "check", text: "Final status comes from the `orders` table" },
+        ]} />
       <Suspense fallback={<PageSkeleton tiles={5} cards={4} />}><CityChange sp={props.searchParams} /></Suspense>
     </div>
   );

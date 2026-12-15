@@ -21,8 +21,12 @@ export const metadata: Metadata = { title: "Order Analysis" };
 export default function Page(props: PageProps<"/orders">) {
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="Investigate" title="Order Analysis"
-        subtitle="Find any order and read its full log history. Aging = order_delivery_date − order_pickup_date; SLA = 24 h same city, 48 h outside city." />
+      <PageHeader eyebrow="Investigate" title="Order Analysis" icon="receipt"
+        subtitle="Find any order and follow its full log history, from pickup to the final outcome."
+        facts={[
+          { icon: "clock", text: "**Aging** = `order_delivery_date` − `order_pickup_date`" },
+          { icon: "alert", text: "**SLA** = 24 h same city · 48 h outside city" },
+        ]} />
       <Suspense fallback={<PageSkeleton cards={2} />}><Orders sp={props.searchParams} /></Suspense>
     </div>
   );

@@ -1,8 +1,58 @@
 "use client";
 /** Filter controls, selects, tabs and toggles. Values live in the URL (see url-state.tsx). */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, RotateCcw, X } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, RotateCcw, X } from "lucide-react";
 import { setList, useUrlUpdate } from "./url-state";
+
+// ---------------------------------------------------------------- date range
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-03-02" -> "02 Mar 2026" (string parts only: no time zone can shift the day). */
+function fmtDay(iso: string) {
+  const [y, m, d] = iso.split("-");
+  return y && m && d ? `${d} ${MONTHS[Number(m) - 1]} ${y}` : "—";
+}
+/** Calendar days from a to b, both included (UTC dates, so DST cannot change the count). */
+function spanDays(a: string, b: string) {
+  const t = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+  return a && b ? Math.round((t(b) - t(a)) / 86_400_000) + 1 : null;
+}
+
+/** One end of a range: the formatted date over a native date input that is invisible but receives
+ *  clicks, focus and keys, so the browser's own date picker and keyboard editing keep working. */
+function DateEnd({ id, label, value, min, max, onChange }: {
+  id: string; label: string; value: string; min: string; max: string; onChange: (v: string) => void;
+}) {
+  const open = (el: HTMLInputElement) => { try { el.showPicker(); } catch { /* not supported: native focus only */ } };
+  return (
+    <span className="cb-date-end">
+      <span className="cb-date-text" aria-hidden>{fmtDay(value)}</span>
+      <input id={id} className="cb-date-native" type="date" aria-label={label} min={min} max={max} value={value}
+             onChange={(e) => onChange(e.target.value)} onClick={(e) => open(e.currentTarget)}
+             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e.currentTarget); } }} />
+    </span>
+  );
+}
+
+/** A from → to date field: calendar icon, both dates as "02 Mar 2026", and the days covered. */
+export function DateRange({ label, ids, labels, min, max, from, to, onFrom, onTo, className }: {
+  label: string; ids: [string, string]; labels: [string, string]; min: string; max: string; from: string; to: string;
+  onFrom: (v: string) => void; onTo: (v: string) => void; className?: string;
+}) {
+  const gid = useId();
+  const days = spanDays(from, to);
+  return (
+    <div className={`cb-daterange-wrap ${className ?? ""}`}>
+      <span className="cb-label" id={gid}>{label}</span>
+      <div className="cb-daterange" role="group" aria-labelledby={gid}>
+        <CalendarDays className="cb-date-icon" size={16} aria-hidden />
+        <DateEnd id={ids[0]} label={labels[0]} value={from} min={min} max={to || max} onChange={onFrom} />
+        <ArrowRight className="cb-date-sep" size={14} aria-hidden />
+        <DateEnd id={ids[1]} label={labels[1]} value={to} min={from || min} max={max} onChange={onTo} />
+        {days !== null && days > 0 && <span className="cb-date-days" title={`${days} calendar days, both dates included`}>{days} d</span>}
+      </div>
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------- popover select
 interface SelectProps {
@@ -90,22 +140,15 @@ export function FilterBar({ lo, hi, from, to, cities, selectedCities = [], statu
   const setDate = (key: "from" | "to", v: string) => update((p) => {
     if (!v || (key === "from" && v === lo) || (key === "to" && v === hi)) p.delete(key); else p.set(key, v);
   });
-  const cols = ["minmax(150px,1.25fr)", "minmax(150px,1.25fr)"];
+  const cols = ["minmax(300px,2.4fr)"];
   if (cities) cols.push("minmax(180px,1.6fr)");
   if (statuses) cols.push("minmax(170px,1.3fr)");
   cols.push("auto");
   return (
     <div className="cb-filterbar" style={{ display: "grid", gap: 10, alignItems: "end", gridTemplateColumns: cols.join(" ") }}>
-      <div>
-        <label className="cb-label" htmlFor="f-from">Closure date from</label>
-        <input id="f-from" className="cb-input" type="date" min={lo} max={hi} value={from}
-               onChange={(e) => setDate("from", e.target.value)} />
-      </div>
-      <div>
-        <label className="cb-label" htmlFor="f-to">to (order_delivery_date)</label>
-        <input id="f-to" className="cb-input" type="date" min={lo} max={hi} value={to}
-               onChange={(e) => setDate("to", e.target.value)} />
-      </div>
+      <DateRange label="Closure date" ids={["f-from", "f-to"]} min={lo} max={hi} from={from} to={to}
+                 labels={["Closure date from (order_delivery_date)", "Closure date to (order_delivery_date)"]}
+                 onFrom={(v) => setDate("from", v)} onTo={(v) => setDate("to", v)} />
       {cities && <Select label="Delivery city" placeholder="All cities" value={selectedCities}
                          options={cities.map((c) => ({ value: c, label: c }))}
                          onChange={(v) => update((p) => setList(p, "city", v))} />}

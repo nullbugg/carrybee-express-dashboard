@@ -2,7 +2,7 @@
 /** Order Analysis filters (views/order_analysis.py). Every value lives in the URL. */
 import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { Select } from "./controls";
+import { DateRange, Select } from "./controls";
 import { setList, useUrlState } from "./url-state";
 
 type Opt = { value: string; label: string };
@@ -25,8 +25,8 @@ export function OrderFilters({ customers, riders, statuses, cities, bounds }: Pr
     return () => clearTimeout(h);
   }, [oid, params, update]);
   const multi = (key: string) => (v: string[]) => update((p) => { setList(p, key, v); p.delete("order"); });
-  const date = (key: string, edge: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    update((p) => { if (!e.target.value || e.target.value === edge) p.delete(key); else p.set(key, e.target.value); p.delete("order"); });
+  const date = (key: string, edge: string) => (v: string) =>
+    update((p) => { if (!v || v === edge) p.delete(key); else p.set(key, v); p.delete("order"); });
   const cityOpts = cities.map((c) => ({ value: c, label: c }));
   return (
     <div style={{ display: "grid", gap: 10 }}>
@@ -41,21 +41,15 @@ export function OrderFilters({ customers, riders, statuses, cities, bounds }: Pr
         <Select label="Order status" placeholder="All statuses" options={statuses.map((s) => ({ value: s, label: s }))}
                 value={params.getAll("ostatus")} onChange={multi("ostatus")} />
       </div>
-      <div className="grid items-end gap-2.5 md:grid-cols-[1.2fr_1.2fr_0.65fr_0.65fr_0.65fr_0.65fr_auto]">
+      <div className="grid items-end gap-2.5 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.45fr_1.45fr_auto]">
         <Select label="Pickup city" placeholder="All" options={cityOpts} value={params.getAll("pc")} onChange={multi("pc")} />
         <Select label="Delivery city" placeholder="All" options={cityOpts} value={params.getAll("dc")} onChange={multi("dc")} />
-        <div><label className="cb-label" htmlFor="oa-pf">Pickup date from</label>
-          <input id="oa-pf" className="cb-input" type="date" min={bounds.pmin} max={bounds.pmax}
-                 value={params.get("pfrom") ?? bounds.pmin} onChange={date("pfrom", bounds.pmin)} /></div>
-        <div><label className="cb-label" htmlFor="oa-pt">to</label>
-          <input id="oa-pt" className="cb-input" type="date" min={bounds.pmin} max={bounds.pmax}
-                 value={params.get("pto") ?? bounds.pmax} onChange={date("pto", bounds.pmax)} /></div>
-        <div><label className="cb-label" htmlFor="oa-df">Delivery date from</label>
-          <input id="oa-df" className="cb-input" type="date" min={bounds.dmin} max={bounds.dmax}
-                 value={params.get("dfrom") ?? bounds.dmin} onChange={date("dfrom", bounds.dmin)} /></div>
-        <div><label className="cb-label" htmlFor="oa-dt">to</label>
-          <input id="oa-dt" className="cb-input" type="date" min={bounds.dmin} max={bounds.dmax}
-                 value={params.get("dto") ?? bounds.dmax} onChange={date("dto", bounds.dmax)} /></div>
+        <DateRange label="Pickup date" ids={["oa-pf", "oa-pt"]} labels={["Pickup date from", "Pickup date to"]}
+                   min={bounds.pmin} max={bounds.pmax} from={params.get("pfrom") ?? bounds.pmin} to={params.get("pto") ?? bounds.pmax}
+                   onFrom={date("pfrom", bounds.pmin)} onTo={date("pto", bounds.pmax)} />
+        <DateRange label="Delivery date" ids={["oa-df", "oa-dt"]} labels={["Delivery date from", "Delivery date to"]}
+                   min={bounds.dmin} max={bounds.dmax} from={params.get("dfrom") ?? bounds.dmin} to={params.get("dto") ?? bounds.dmax}
+                   onFrom={date("dfrom", bounds.dmin)} onTo={date("dto", bounds.dmax)} />
         <button type="button" className="cb-btn" onClick={() => { setOid(""); update((p) => { for (const k of KEYS) p.delete(k); }); }}>
           <RotateCcw aria-hidden /> Reset
         </button>

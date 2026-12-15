@@ -6,8 +6,8 @@
  */
 import type { ReactNode } from "react";
 import {
-  AlertTriangle, ArrowLeftRight, Box, Building2, CalendarDays, CheckCircle2, Clock3, FilterX, Percent, Route, SearchX,
-  Undo2, User,
+  AlertTriangle, ArrowLeftRight, Bike, Box, Building2, CalendarDays, CheckCircle2, Clock3, Database, FilterX, Info,
+  LayoutDashboard, Percent, ReceiptText, Route, SearchX, ShieldCheck, Undo2, User,
 } from "lucide-react";
 import { CountUp } from "./count-up";
 import { comma, fmtInt, fmtPct } from "@/lib/core/format";
@@ -15,6 +15,7 @@ import { comma, fmtInt, fmtPct } from "@/lib/core/format";
 export const ICONS = {
   box: Box, check: CheckCircle2, percent: Percent, undo: Undo2, lost: SearchX, alert: AlertTriangle, clock: Clock3,
   city: Building2, user: User, swap: ArrowLeftRight, route: Route, calendar: CalendarDays,
+  overview: LayoutDashboard, bike: Bike, receipt: ReceiptText, database: Database, shield: ShieldCheck, info: Info,
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -32,16 +33,37 @@ export function Rich({ text }: { text: string }) {
   return <>{out}</>;
 }
 
-export function PageHeader({ eyebrow, title, subtitle, chip }: { eyebrow: string; title: string; subtitle?: string; chip?: string }) {
+/** A definition shown under the page description: short label, optional `code` / **bold** (see Rich). */
+export interface HeaderFact { icon?: IconName; text: string }
+
+/**
+ * Page header: icon tile, eyebrow, title, a plain-language description and the definitions the
+ * page relies on as small fact chips (field names in code style), so the lede stays readable.
+ */
+export function PageHeader({ eyebrow, title, subtitle, chip, icon = "overview", facts = [] }: {
+  eyebrow: string; title: string; subtitle?: string; chip?: string; icon?: IconName; facts?: HeaderFact[];
+}) {
+  const Icon = ICONS[icon];
   return (
-    <div className="cb-header">
-      <div>
-        <div className="cb-eyebrow">{eyebrow}</div>
-        <h1 className="cb-title">{title}</h1>
-        {subtitle && <div className="cb-subtitle">{subtitle}</div>}
+    <header className="cb-header">
+      <div className="cb-header-main">
+        <div className="cb-header-icon" aria-hidden><Icon size={22} strokeWidth={1.9} /></div>
+        <div className="cb-header-text">
+          <div className="cb-eyebrow">{eyebrow}</div>
+          <h1 className="cb-title">{title}</h1>
+          {subtitle && <p className="cb-subtitle">{subtitle}</p>}
+          {facts.length > 0 && (
+            <ul className="cb-facts" aria-label="Definitions used on this page">
+              {facts.map((f) => {
+                const FIcon = ICONS[f.icon ?? "info"];
+                return <li key={f.text} className="cb-fact"><FIcon aria-hidden size={13} /><span><Rich text={f.text} /></span></li>;
+              })}
+            </ul>
+          )}
+        </div>
       </div>
-      {chip && <span className="cb-chip">{chip}</span>}
-    </div>
+      {chip && <span className="cb-chip"><ShieldCheck aria-hidden size={13} />{chip}</span>}
+    </header>
   );
 }
 

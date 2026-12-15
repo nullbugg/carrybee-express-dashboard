@@ -19,8 +19,12 @@ const MIN_ORDERS = 5;   // riders with fewer orders are left out of the lowest-p
 export default function Page(props: PageProps<"/delivery-men">) {
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="People" title="Delivery Man Performance"
-        subtitle={`Per-rider outcomes for the filtered orders. Tenure is measured to ${fmtDt(refDate(), false)}, the latest order_delivery_date in the data, and does not change with filters.`} />
+      <PageHeader eyebrow="People" title="Delivery Man Performance" icon="bike"
+        subtitle="Outcomes and return ratios for every delivery man, based on the orders that match your filters."
+        facts={[
+          { icon: "calendar", text: `Tenure is measured to **${fmtDt(refDate(), false)}**, the latest \`order_delivery_date\` in the data` },
+          { icon: "info", text: "Tenure does not change with filters" },
+        ]} />
       <Suspense fallback={<PageSkeleton tiles={6} cards={4} />}><Riders sp={props.searchParams} /></Suspense>
     </div>
   );

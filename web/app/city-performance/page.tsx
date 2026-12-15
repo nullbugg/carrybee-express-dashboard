@@ -19,8 +19,12 @@ export const metadata: Metadata = { title: "City Performance" };
 export default function Page(props: PageProps<"/city-performance">) {
   return (
     <div className="cb-page">
-      <PageHeader eyebrow="Network" title="City Performance"
-        subtitle="Every metric is grouped by the order's final delivery_city. Rates use all orders closed in the city as the denominator." />
+      <PageHeader eyebrow="Network" title="City Performance" icon="city"
+        subtitle="Compare every delivery city on volume, success, returns and SLA breaches, and open any city for a closer look."
+        facts={[
+          { icon: "city", text: "Grouped by the order's final `delivery_city`" },
+          { icon: "percent", text: "Rates use **all orders closed in the city** as the denominator" },
+        ]} />
       <Suspense fallback={<PageSkeleton cards={4} />}><CityPerformance sp={props.searchParams} /></Suspense>
     </div>
   );
