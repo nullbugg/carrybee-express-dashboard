@@ -1,0 +1,26 @@
+{
+  "source": {
+    "customers": {
+      "file": "data/customers.xlsx",
+      "sha256": "24be803410ba44a9ceb19e80fe227ebe9a057a90941794dd1b07a3fd8b9a553d"
+    },
+    "delivery_men": {
+      "file": "data/delivery_men.xlsx",
+      "sha256": "231d86f09403876e6b0138b65d9a6491bb16a80ed150363bf3d4a24fa5626837"
+    },
+    "orders": {
+      "file": "data/orders.xlsx",
+      "sha256": "27d15bbaf0b97f7b5545546c2d3aedb1290bf6c12b39b03e6c174256924509d1"
+    },
+    "order_logs": {
+      "file": "data/order_logs.xlsx",
+      "sha256": "038d0cfa5dd6e7f1e0b289c56d049f118ecb36a32eaf10c6ede6a5ea28e95b21"
+    }
+  },
+  "rows": {
+    "customers": 180,
+    "delivery_men": 48,
+    "orders": 700,
+    "order_logs": 4052
+  }
+}

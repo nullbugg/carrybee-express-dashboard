@@ -1,0 +1,30 @@
+{
+ "Q1": [
+  "473 of 700 orders were delivered: an overall delivery success rate of **67.57%**.",
+  "Across 51 closure days (2026-03-02 to 2026-04-21) the daily average return ratio is **28.55%**, versus a pooled return rate of 26.86%; the difference comes from low-volume days weighing as much as busy ones in the daily average.",
+  "**282 orders breached their SLA** (40.29% of all orders). Outside City (48h): 162 of 395; Same City (24h): 120 of 305.",
+  "Counting delivered orders only, 168 breaches remain; the rest are Return/Lost closures that took longer than the SLA."
+ ],
+ "Q2": [
+  "In the 7 days ending 2026-04-21 05:16:38, **23 distinct customers** received more than one delivered order (34 if returned and lost orders also count).",
+  "Sensitivity: with a calendar-day window (the last 7 dates inclusive) the count is 22 delivered / 29 any outcome.",
+  "The most frequent recipient is customer 1030 (bmkybd) with 20 delivered orders in the window."
+ ],
+ "Q3": [
+  "**66 distinct customers** received at least one delivered order in a city other than their registered city (121 orders). Including returned and lost orders the count is 85.",
+  "The most common delivery city for these orders is Dhaka (24 orders).",
+  "No malformed addresses were found."
+ ],
+ "Q4": [
+  "40 rider rows across 12 delivery cities. The highest single count is lybd (ID 529) with 41 deliveries in Sylhet.",
+  "Ties share a rank, so Bogura, Feni, Gazipur, Narayanganj return more than three riders."
+ ],
+ "Q5": [
+  "**32 delivery men** have tenure above 30 days and a return ratio above 20%.",
+  "The highest return ratio is 80.00% (lyam, Narayanganj: 4 of 5 orders returned)."
+ ],
+ "Q6": [
+  "**111 distinct orders** had a City Change (111 log rows). **26 were ultimately returned**, 76 delivered and 9 lost.",
+  "Most common reason: 'Customer Provided wrong address' (48 orders). 67 of 111 City Change orders breached the SLA (mean aging 46.2 h)."
+ ]
+}
