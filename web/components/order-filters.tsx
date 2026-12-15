@@ -2,7 +2,7 @@
 /** Order Analysis filters (views/order_analysis.py). Every value lives in the URL. */
 import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { DateRange, Select } from "./controls";
+import { DateField, Select } from "./controls";
 import { setList, useUrlState } from "./url-state";
 
 type Opt = { value: string; label: string };
@@ -28,6 +28,8 @@ export function OrderFilters({ customers, riders, statuses, cities, bounds }: Pr
   const date = (key: string, edge: string) => (v: string) =>
     update((p) => { if (!v || v === edge) p.delete(key); else p.set(key, v); p.delete("order"); });
   const cityOpts = cities.map((c) => ({ value: c, label: c }));
+  const pf = params.get("pfrom") ?? bounds.pmin, pt = params.get("pto") ?? bounds.pmax;
+  const df = params.get("dfrom") ?? bounds.dmin, dt = params.get("dto") ?? bounds.dmax;
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <div className="grid gap-2.5 md:grid-cols-[1fr_1.4fr_1.4fr_1.2fr]">
@@ -41,15 +43,17 @@ export function OrderFilters({ customers, riders, statuses, cities, bounds }: Pr
         <Select label="Order status" placeholder="All statuses" options={statuses.map((s) => ({ value: s, label: s }))}
                 value={params.getAll("ostatus")} onChange={multi("ostatus")} />
       </div>
-      <div className="grid items-end gap-2.5 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.45fr_1.45fr_auto]">
+      <div className="grid items-end gap-2.5 md:grid-cols-4 xl:grid-cols-[0.75fr_0.75fr_1fr_1fr_1fr_1fr_auto]">
         <Select label="Pickup city" placeholder="All" options={cityOpts} value={params.getAll("pc")} onChange={multi("pc")} />
         <Select label="Delivery city" placeholder="All" options={cityOpts} value={params.getAll("dc")} onChange={multi("dc")} />
-        <DateRange label="Pickup date" ids={["oa-pf", "oa-pt"]} labels={["Pickup date from", "Pickup date to"]}
-                   min={bounds.pmin} max={bounds.pmax} from={params.get("pfrom") ?? bounds.pmin} to={params.get("pto") ?? bounds.pmax}
-                   onFrom={date("pfrom", bounds.pmin)} onTo={date("pto", bounds.pmax)} />
-        <DateRange label="Delivery date" ids={["oa-df", "oa-dt"]} labels={["Delivery date from", "Delivery date to"]}
-                   min={bounds.dmin} max={bounds.dmax} from={params.get("dfrom") ?? bounds.dmin} to={params.get("dto") ?? bounds.dmax}
-                   onFrom={date("dfrom", bounds.dmin)} onTo={date("dto", bounds.dmax)} />
+        <DateField id="oa-pf" label="Pickup from" value={pf} min={bounds.pmin} max={pt} rangeFrom={pf} rangeTo={pt}
+                   edge={bounds.pmin} edgeLabel="Earliest date" onChange={date("pfrom", bounds.pmin)} />
+        <DateField id="oa-pt" label="Pickup to" value={pt} min={pf} max={bounds.pmax} rangeFrom={pf} rangeTo={pt}
+                   edge={bounds.pmax} edgeLabel="Latest date" onChange={date("pto", bounds.pmax)} />
+        <DateField id="oa-df" label="Delivery from" value={df} min={bounds.dmin} max={dt} rangeFrom={df} rangeTo={dt}
+                   edge={bounds.dmin} edgeLabel="Earliest date" onChange={date("dfrom", bounds.dmin)} />
+        <DateField id="oa-dt" label="Delivery to" value={dt} min={df} max={bounds.dmax} rangeFrom={df} rangeTo={dt}
+                   edge={bounds.dmax} edgeLabel="Latest date" onChange={date("dto", bounds.dmax)} />
         <button type="button" className="cb-btn" onClick={() => { setOid(""); update((p) => { for (const k of KEYS) p.delete(k); }); }}>
           <RotateCcw aria-hidden /> Reset
         </button>

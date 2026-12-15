@@ -1,55 +1,141 @@
 "use client";
 /** Filter controls, selects, tabs and toggles. Values live in the URL (see url-state.tsx). */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, Check, ChevronDown, RotateCcw, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
 import { setList, useUrlUpdate } from "./url-state";
 
-// ---------------------------------------------------------------- date range
+// ---------------------------------------------------------------- date field (button + calendar popover)
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-03-02" -> "02 Mar 2026" (string parts only: no time zone can shift the day). */
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+  "November", "December"];
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+// Dates are "YYYY-MM-DD" strings; arithmetic runs on UTC days, so no time zone or DST can shift a day.
+const toDay = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10))) / 86_400_000;
+const fromDay = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
+const addDays = (s: string, n: number) => fromDay(toDay(s) + n);
+const clampDay = (s: string, lo: string, hi: string) => (s < lo ? lo : s > hi ? hi : s);
+/** "2026-03-02" -> "02 Mar 2026". */
 function fmtDay(iso: string) {
   const [y, m, d] = iso.split("-");
   return y && m && d ? `${d} ${MONTHS[Number(m) - 1]} ${y}` : "—";
 }
-/** Calendar days from a to b, both included (UTC dates, so DST cannot change the count). */
-function spanDays(a: string, b: string) {
-  const t = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
-  return a && b ? Math.round((t(b) - t(a)) / 86_400_000) + 1 : null;
+function addMonths(s: string, n: number) {
+  const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)) - 1 + n;
+  const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
+  const last = new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+  return `${yy}-${String(mm + 1).padStart(2, "0")}-${String(Math.min(Number(s.slice(8, 10)), last)).padStart(2, "0")}`;
 }
 
-/** One end of a range: the formatted date over a native date input that is invisible but receives
- *  clicks, focus and keys, so the browser's own date picker and keyboard editing keep working. */
-function DateEnd({ id, label, value, min, max, onChange }: {
+interface DateFieldProps {
   id: string; label: string; value: string; min: string; max: string; onChange: (v: string) => void;
-}) {
-  const open = (el: HTMLInputElement) => { try { el.showPicker(); } catch { /* not supported: native focus only */ } };
-  return (
-    <span className="cb-date-end">
-      <span className="cb-date-text" aria-hidden>{fmtDay(value)}</span>
-      <input id={id} className="cb-date-native" type="date" aria-label={label} min={min} max={max} value={value}
-             onChange={(e) => onChange(e.target.value)} onClick={(e) => open(e.currentTarget)}
-             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e.currentTarget); } }} />
-    </span>
-  );
+  /** The other end of the range, shaded in the calendar together with the days between. */
+  rangeFrom?: string; rangeTo?: string;
+  /** Value the footer button resets to (the earliest or latest date in the data). */
+  edge: string; edgeLabel: string;
 }
 
-/** A from → to date field: calendar icon, both dates as "02 Mar 2026", and the days covered. */
-export function DateRange({ label, ids, labels, min, max, from, to, onFrom, onTo, className }: {
-  label: string; ids: [string, string]; labels: [string, string]; min: string; max: string; from: string; to: string;
-  onFrom: (v: string) => void; onTo: (v: string) => void; className?: string;
-}) {
-  const gid = useId();
-  const days = spanDays(from, to);
+/**
+ * A date filter: a button showing "02 Mar 2026" that opens a calendar in a popover (fades and
+ * scales in; no browser picker, so it looks and moves the same everywhere). Days outside min..max
+ * are disabled. Keyboard: arrows move a day / week, PageUp/PageDown a month, Home/End the week,
+ * Enter or Space picks, Esc closes and returns focus to the button.
+ */
+export function DateField({ id, label, value, min, max, onChange, rangeFrom, rangeTo, edge, edgeLabel }: DateFieldProps) {
+  const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState(value || min);          // day with the keyboard focus
+  const [alignEnd, setAlignEnd] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  const show = () => {
+    // Open towards the side that has room, so the calendar never leaves the screen.
+    const r = root.current?.getBoundingClientRect();
+    setAlignEnd(!!r && r.left + 292 > window.innerWidth - 8 && r.right - 292 >= 8);
+    setFocus(clampDay(value || min, min, max));
+    setOpen(true);
+  };
+  const close = (refocus = true) => { setOpen(false); if (refocus) btn.current?.focus(); };
+  const pick = (d: string) => { onChange(d); close(); };
+
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", off);
+    return () => document.removeEventListener("mousedown", off);
+  }, [open]);
+  // Keep DOM focus on the focused day while the calendar is open.
+  useEffect(() => {
+    if (open) grid.current?.querySelector<HTMLButtonElement>(`[data-day="${focus}"]`)?.focus({ preventScroll: true });
+  }, [open, focus]);
+
+  const monthStart = `${focus.slice(0, 7)}-01`;
+  const lead = new Date(toDay(monthStart) * 86_400_000).getUTCDay();
+  const first = addDays(monthStart, -lead);
+  const cells = Array.from({ length: 42 }, (_, i) => addDays(first, i));
+  const canPrev = monthStart > min;                         // the previous month has a day >= min
+  const canNext = addMonths(monthStart, 1) <= max;
+  const lo = rangeFrom ?? value, hi = rangeTo ?? value;
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const moves: Record<string, () => string> = {
+      ArrowLeft: () => addDays(focus, -1), ArrowRight: () => addDays(focus, 1),
+      ArrowUp: () => addDays(focus, -7), ArrowDown: () => addDays(focus, 7),
+      PageUp: () => addMonths(focus, -1), PageDown: () => addMonths(focus, 1),
+      Home: () => addDays(focus, -new Date(toDay(focus) * 86_400_000).getUTCDay()),
+      End: () => addDays(focus, 6 - new Date(toDay(focus) * 86_400_000).getUTCDay()),
+    };
+    if (moves[e.key]) { e.preventDefault(); setFocus(clampDay(moves[e.key](), min, max)); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+  };
+
   return (
-    <div className={`cb-daterange-wrap ${className ?? ""}`}>
-      <span className="cb-label" id={gid}>{label}</span>
-      <div className="cb-daterange" role="group" aria-labelledby={gid}>
+    <div ref={root} className="cb-datefield">
+      <label className="cb-label" htmlFor={id}>{label}</label>
+      <button ref={btn} id={id} type="button" className="cb-date-btn" aria-haspopup="dialog" aria-expanded={open}
+              data-value={value} onClick={() => (open ? close() : show())}
+              onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); show(); } }}>
         <CalendarDays className="cb-date-icon" size={16} aria-hidden />
-        <DateEnd id={ids[0]} label={labels[0]} value={from} min={min} max={to || max} onChange={onFrom} />
-        <ArrowRight className="cb-date-sep" size={14} aria-hidden />
-        <DateEnd id={ids[1]} label={labels[1]} value={to} min={from || min} max={max} onChange={onTo} />
-        {days !== null && days > 0 && <span className="cb-date-days" title={`${days} calendar days, both dates included`}>{days} d</span>}
-      </div>
+        <span className="cb-date-text">{fmtDay(value)}</span>
+        <ChevronDown className="cb-date-chev" size={15} aria-hidden />
+      </button>
+      {open && (
+        <div className="cb-cal" role="dialog" aria-modal="false" aria-labelledby={titleId} data-align={alignEnd ? "end" : "start"}
+             onKeyDown={onKey}>
+          <div className="cb-cal-head">
+            <button type="button" className="cb-cal-nav" aria-label="Previous month" disabled={!canPrev}
+                    onClick={() => setFocus(clampDay(addMonths(focus, -1), min, max))}><ChevronLeft size={16} aria-hidden /></button>
+            <div id={titleId} className="cb-cal-title" aria-live="polite">
+              {MONTHS_LONG[Number(focus.slice(5, 7)) - 1]} {focus.slice(0, 4)}
+            </div>
+            <button type="button" className="cb-cal-nav" aria-label="Next month" disabled={!canNext}
+                    onClick={() => setFocus(clampDay(addMonths(focus, 1), min, max))}><ChevronRight size={16} aria-hidden /></button>
+          </div>
+          <div className="cb-cal-week" aria-hidden>{WEEKDAYS.map((w) => <span key={w}>{w}</span>)}</div>
+          <div ref={grid} key={monthStart} className="cb-cal-grid" role="grid" aria-labelledby={titleId}>
+            {cells.map((d) => {
+              const out = d.slice(0, 7) !== focus.slice(0, 7);
+              const disabled = d < min || d > max;
+              const selected = d === value;
+              const inRange = !!lo && !!hi && d >= lo && d <= hi;
+              const isEnd = d === lo || d === hi;
+              return (
+                <button key={d} type="button" role="gridcell" data-day={d} tabIndex={d === focus ? 0 : -1}
+                        className="cb-cal-day" data-out={out || undefined} data-range={inRange || undefined}
+                        data-end={isEnd || undefined} aria-selected={selected} disabled={disabled}
+                        aria-label={fmtDay(d)} onClick={() => pick(d)}>
+                  {Number(d.slice(8, 10))}
+                </button>
+              );
+            })}
+          </div>
+          <div className="cb-cal-foot">
+            <span>{fmtDay(min)} – {fmtDay(max)}</span>
+            <button type="button" className="cb-cal-reset" onClick={() => pick(edge)}>{edgeLabel}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -140,15 +226,16 @@ export function FilterBar({ lo, hi, from, to, cities, selectedCities = [], statu
   const setDate = (key: "from" | "to", v: string) => update((p) => {
     if (!v || (key === "from" && v === lo) || (key === "to" && v === hi)) p.delete(key); else p.set(key, v);
   });
-  const cols = ["minmax(300px,2.4fr)"];
+  const cols = ["minmax(150px,1.2fr)", "minmax(150px,1.2fr)"];
   if (cities) cols.push("minmax(180px,1.6fr)");
   if (statuses) cols.push("minmax(170px,1.3fr)");
   cols.push("auto");
   return (
     <div className="cb-filterbar" style={{ display: "grid", gap: 10, alignItems: "end", gridTemplateColumns: cols.join(" ") }}>
-      <DateRange label="Closure date" ids={["f-from", "f-to"]} min={lo} max={hi} from={from} to={to}
-                 labels={["Closure date from (order_delivery_date)", "Closure date to (order_delivery_date)"]}
-                 onFrom={(v) => setDate("from", v)} onTo={(v) => setDate("to", v)} />
+      <DateField id="f-from" label="Closure date from" value={from} min={lo} max={to || hi} rangeFrom={from} rangeTo={to}
+                 edge={lo} edgeLabel="Earliest date" onChange={(v) => setDate("from", v)} />
+      <DateField id="f-to" label="Closure date to" value={to} min={from || lo} max={hi} rangeFrom={from} rangeTo={to}
+                 edge={hi} edgeLabel="Latest date" onChange={(v) => setDate("to", v)} />
       {cities && <Select label="Delivery city" placeholder="All cities" value={selectedCities}
                          options={cities.map((c) => ({ value: c, label: c }))}
                          onChange={(v) => update((p) => setList(p, "city", v))} />}
