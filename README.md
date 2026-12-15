@@ -4,6 +4,7 @@ A Next.js dashboard for the CarryBee Express Ltd. Data Analyst assessment, built
 no database. It answers the six SQL questions and has seven pages for exploring delivery outcomes, SLA
 compliance, cities, delivery men, individual orders and City Change cases.
 
+> **Live app:** <https://carrybee-express-dashboard.vercel.app>  
 > **Repository:** <https://github.com/nullbugg/carrybee-express-dashboard>
 
 The app lives in [`web/`](web/). See [`web/README.md`](web/README.md) for how it works, local development,
